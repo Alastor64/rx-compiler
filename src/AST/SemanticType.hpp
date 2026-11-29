@@ -13,7 +13,6 @@ class SemanticType {
             BOX,
             STRUCT,
             UNIT,
-            NEVER,
             INT,
             BOOL,
             I32,
@@ -48,6 +47,11 @@ class SemanticType {
         int unsign() const;
         int ifint() const;
     };
+    enum {
+        UNDEF,
+        NEVER,
+        NORMAL,
+    };
     void setBool();
     void setInt();
     void setType(int t);
@@ -55,8 +59,10 @@ class SemanticType {
     Layer &outter();
     const Layer &outter() const;
     void clear();
-    vector<Layer> layers; // head:inner tail:outter
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();
+    SemanticType();
+    vector<Layer> layers; // head:inner tail:outter
+    int type;
 };

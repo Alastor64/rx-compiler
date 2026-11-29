@@ -4,6 +4,7 @@
 #include "Path.hpp"
 #include "SemanticType.hpp"
 #include "Struct.hpp"
+#include <cstddef>
 string SemanticTool::BOOL = "bool", SemanticTool::I32 = "i32",
        SemanticTool::ISIZE = "isize", SemanticTool::U32 = "u32",
        SemanticTool::USIZE = "usize";
@@ -108,4 +109,38 @@ int SemanticTool::calIntValue(const string &s, unsigned int &res,
     }
     res = tmp;
     return 0;
+}
+int SemanticTool::TypeConvertable(const SemanticType &actual,
+                                  const SemanticType &target) {
+    if (actual.type == SemanticType::NEVER)
+        return 1;
+    if (target.type != SemanticType::NORMAL ||
+        actual.type != SemanticType::NORMAL)
+        return 0;
+    if (target.layers.size() != actual.layers.size())
+        return 0;
+    for (size_t i = 0; i < actual.layers.size(); i++) {
+        if (!LayerConvertable(actual.layers[i], target.layers[i]))
+            return 0;
+    }
+    return 1;
+}
+int SemanticTool::LayerConvertable(const SemanticType::Layer &actual,
+                                   const SemanticType::Layer &target) {
+    if (actual.type == SemanticType::Layer::INT && target.ifint())
+        ;
+    else if (actual.type != target.type)
+        return 0;
+    if (actual.type == SemanticType::Layer::STRUCT &&
+        actual._struct != target._struct)
+        return 0;
+    if (actual.type == SemanticType::Layer::ARRAY && actual.len != target.len)
+        return 0;
+    if (actual.muts.size() != target.muts.size())
+        return 0;
+    for (size_t i = 0; i < actual.muts.size(); i++) {
+        if (!actual.muts[i] && target.muts[i])
+            return 0;
+    }
+    return 1;
 }

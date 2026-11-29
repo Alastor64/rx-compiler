@@ -87,3 +87,4 @@ const SemanticType &SemanticType::undef() {
     }();
     return tmp;
 }
+SemanticType::SemanticType() { type = UNDEF; }

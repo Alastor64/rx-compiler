@@ -1,10 +1,23 @@
-class A {
-  public:
-    virtual ~A() {}
+#include <cstdio>
+#include <vector>
+std::vector<int> f() {
+    std::vector<int> tmp(20);
+    return tmp;
+}
+struct zz {
+    zz() { x = 7; }
+    zz(zz &&_) {
+        x = _.x;
+        printf("abab\n");
+    }
+    int x;
 };
-class B {};
 int main() {
-    A *a = nullptr;
-    B *b = dynamic_cast<B *>(a);
+    zz a([] {
+        zz t;
+        t.x = 10;
+        return t;
+    }());
+    printf("%d\n", a.x);
     return 0;
 }

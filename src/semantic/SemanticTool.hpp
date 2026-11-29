@@ -24,4 +24,8 @@ class SemanticTool {
     // will be anded 2^32-1
     static int calIntValue(const string &s, unsigned int &res, int &overflow);
     static int ifDigital(char c);
+    static int TypeConvertable(const SemanticType &actual,
+                               const SemanticType &target);
+    static int LayerConvertable(const SemanticType::Layer &actual,
+                                const SemanticType::Layer &target);
 };
