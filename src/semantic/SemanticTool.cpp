@@ -180,7 +180,8 @@ int SemanticTool::TypeInfer(const SemanticType &actual,
     } else if (actual.type != SemanticType::UNDEF) {
         if (!TypeConvertable(actual, expected))
             return 1;
-    }
+    } else
+        throw MyErr("TypeInfer but actual UNDEF");
     for (auto &i : expected.layers) {
         if (i.type == SemanticType::Layer::INT)
             i.type = SemanticType::Layer::I32;
@@ -188,9 +189,12 @@ int SemanticTool::TypeInfer(const SemanticType &actual,
     return 0;
 }
 int SemanticTool::TypeMerge(const SemanticType &other, SemanticType &result) {
-    if (result.type == SemanticType::UNDEF ||
-        other.type == SemanticType::UNDEF) {
+    if (other.type == SemanticType::UNDEF) {
         throw MyErr("illegal use of TypeMerge");
+    }
+    if (result.type == SemanticType::UNDEF) {
+        result = other;
+        return 0;
     }
     if (TypeConvertable(other, result)) {
         return 0;
