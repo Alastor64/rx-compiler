@@ -26,6 +26,9 @@ class SemanticTool {
     static int ifDigital(char c);
     static int TypeConvertable(const SemanticType &actual,
                                const SemanticType &target);
+    // do not check ref
     static int LayerConvertable(const SemanticType::Layer &actual,
                                 const SemanticType::Layer &target);
+    static int TypeInfer(const SemanticType &actual, SemanticType &expected);
+    static int TypeMerge(const SemanticType &other, SemanticType &result);
 };

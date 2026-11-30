@@ -6,7 +6,7 @@
 class TypeCheckAndInfer : public ASTvisitor {
   public:
     ASTCrate *root;
-    vector<SemanticType> expected;
+    SemanticType expected;
     void reset();
     int visitEArray(ASTEArray *) override;
 };

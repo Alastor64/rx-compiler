@@ -45,20 +45,27 @@ int TypeShrink::visitTArray(ASTTArray *node) {
 int TypeShrink::visitTRef(ASTTRef *node) {
     if (node->inner->accept(this))
         return 1;
-    result.outter().muts.push_back(node->if_mut);
+    result.outter().ref.push_back(node->if_mut ? SemanticType::Layer::ANDMUT
+                                               : SemanticType::Layer::AND);
     return 0;
 }
 int TypeShrink::visitTPath(ASTTPath *node) {
     if (node->path.size() == 1) {
-        SemanticType::Layer tmp;
         const auto &seg = node->path.front();
-        if (SemanticType::Layer::generate(seg->id, root, tmp))
-            return 1;
-        if (!seg->args.empty()) {
+        if (seg->id == "Box" && !mapHave(root->_structs, seg->id)) {
             if (seg->args.front()->accept(this))
                 return 1;
+            result.outter().ref.push_back(SemanticType::Layer::BOX);
+        } else {
+            SemanticType::Layer tmp;
+            if (SemanticType::Layer::generate(seg->id, root, tmp))
+                return 1;
+            if (!seg->args.empty()) {
+                if (seg->args.front()->accept(this))
+                    return 1;
+            }
+            result.layers.push_back(tmp);
         }
-        result.layers.push_back(tmp);
         return 0;
     }
     return 1;

@@ -20,6 +20,7 @@ int SemanticType::Layer::generate(string s, ASTCrate *root, Layer &res) {
             res.type = VEC;
         } else if (s == "Box") {
             res.type = BOX;
+            throw MyErr("Banned use");
         } else if (s == "") {
             res.type = UNIT;
         } else if (getIntType(s) != ERRMARK) {
@@ -33,9 +34,13 @@ SemanticType::Layer::Layer(string s, ASTCrate *root) {
     if (generate(s, root, *this))
         throw MyErr("unknown layer");
 }
-void SemanticType::clear() { layers.clear(); }
+void SemanticType::clear() {
+    layers.clear();
+    type = UNDEF;
+}
+void SemanticType::setNormal() { type = NORMAL; }
 bool SemanticType::operator==(const SemanticType &x) const {
-    return layers == x.layers;
+    return layers == x.layers && type == x.type;
 }
 bool SemanticType::operator!=(const SemanticType &x) const {
     return !((*this) == x);
@@ -43,7 +48,7 @@ bool SemanticType::operator!=(const SemanticType &x) const {
 bool SemanticType::Layer::operator==(const Layer &x) const {
     if (type != x.type)
         return 0;
-    if (muts != x.muts)
+    if (ref != x.ref)
         return 0;
     if (len != x.len)
         return 0;
@@ -65,24 +70,28 @@ int SemanticType::Layer::ifint() const {
 }
 void SemanticType::setBool() {
     layers.clear();
+    setNormal();
     layers.push_back(Layer(SemanticType::Layer::BOOL));
 }
 void SemanticType::setType(int t) {
     layers.clear();
+    setNormal();
     layers.push_back(Layer(t));
 }
 void SemanticType::setInt() {
     layers.clear();
+    setNormal();
     layers.push_back(Layer(SemanticType::Layer::INT));
 }
 void SemanticType::setType(string s, ASTCrate *root) {
     layers.clear();
+    setNormal();
     layers.push_back(Layer(s, root));
 }
 const SemanticType &SemanticType::undef() {
     static const SemanticType tmp = [] {
         SemanticType value;
-        value.setType(SemanticType::Layer::UNDEF);
+        value.clear();
         return value;
     }();
     return tmp;

@@ -10,7 +10,6 @@ class SemanticType {
             ERRMARK = -1,
             UNDEF,
             VEC,
-            BOX,
             STRUCT,
             UNIT,
             INT,
@@ -20,10 +19,13 @@ class SemanticType {
             ISIZE,
             USIZE,
             ARRAY,
+            BOX,
+            AND,
+            ANDMUT,
         };
         // the size of muts is the number of &
         // the value of muts is whether there's a mut in related &
-        vector<int> muts; // head:inner tail:outter
+        vector<int> ref; // head:inner tail:outter
         ASTStruct *_struct;
         int type;
         unsigned int len; // type!=ARRAY,len=0 type=ARRAY,len>0
@@ -59,6 +61,7 @@ class SemanticType {
     Layer &outter();
     const Layer &outter() const;
     void clear();
+    void setNormal();
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();

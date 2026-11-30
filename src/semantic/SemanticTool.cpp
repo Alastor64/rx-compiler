@@ -4,6 +4,7 @@
 #include "Path.hpp"
 #include "SemanticType.hpp"
 #include "Struct.hpp"
+#include "myErr.hpp"
 #include <cstddef>
 string SemanticTool::BOOL = "bool", SemanticTool::I32 = "i32",
        SemanticTool::ISIZE = "isize", SemanticTool::U32 = "u32",
@@ -112,6 +113,9 @@ int SemanticTool::calIntValue(const string &s, unsigned int &res,
 }
 int SemanticTool::TypeConvertable(const SemanticType &actual,
                                   const SemanticType &target) {
+    if (actual.type == SemanticType::Layer::UNDEF ||
+        target.type == SemanticType::Layer::UNDEF)
+        throw MyErr("illegal use of typeConvert");
     if (actual.type == SemanticType::NEVER)
         return 1;
     if (target.type != SemanticType::NORMAL ||
@@ -122,7 +126,33 @@ int SemanticTool::TypeConvertable(const SemanticType &actual,
     for (size_t i = 0; i < actual.layers.size(); i++) {
         if (!LayerConvertable(actual.layers[i], target.layers[i]))
             return 0;
+        if (i < actual.layers.size() - 1 &&
+            actual.layers[i].ref != target.layers[i].ref)
+            return 0;
     }
+    auto &a = actual.outter().ref;
+    auto &t = target.outter().ref;
+    if (a == t)
+        return 1;
+    if (a.size() < t.size())
+        return 0;
+    if (!t.empty()) {
+        if (a.back() != t.back() && !(a.back() == SemanticType::Layer::ANDMUT &&
+                                      t.back() == SemanticType::Layer::AND))
+            return 0;
+    } else
+        return 0;
+    for (int i = 0; i < t.size() - 1; i++) {
+        if (a.at(i) != t.at(i))
+            return 0;
+    }
+    if (a.back() == SemanticType::Layer::BOX && a.size() != t.size())
+        return 0;
+    if (t.back() == SemanticType::Layer::ANDMUT)
+        for (int i = t.size() - 1; i < a.size() - 1; i++) {
+            if (a.at(i) == SemanticType::Layer::AND)
+                return 0;
+        }
     return 1;
 }
 int SemanticTool::LayerConvertable(const SemanticType::Layer &actual,
@@ -136,11 +166,38 @@ int SemanticTool::LayerConvertable(const SemanticType::Layer &actual,
         return 0;
     if (actual.type == SemanticType::Layer::ARRAY && actual.len != target.len)
         return 0;
-    if (actual.muts.size() != target.muts.size())
-        return 0;
-    for (size_t i = 0; i < actual.muts.size(); i++) {
-        if (!actual.muts[i] && target.muts[i])
-            return 0;
-    }
+    // if (actual.ref != target.ref)
+    //     return 0;
     return 1;
+}
+
+int SemanticTool::TypeInfer(const SemanticType &actual,
+                            SemanticType &expected) {
+    if (expected.type == SemanticType::NEVER)
+        throw MyErr("unexpected use of TypeInfer");
+    if (expected.type == SemanticType::UNDEF) {
+        expected = actual;
+    } else if (actual.type != SemanticType::UNDEF) {
+        if (!TypeConvertable(actual, expected))
+            return 1;
+    }
+    for (auto &i : expected.layers) {
+        if (i.type == SemanticType::Layer::INT)
+            i.type = SemanticType::Layer::I32;
+    }
+    return 0;
+}
+int SemanticTool::TypeMerge(const SemanticType &other, SemanticType &result) {
+    if (result.type == SemanticType::UNDEF ||
+        other.type == SemanticType::UNDEF) {
+        throw MyErr("illegal use of TypeMerge");
+    }
+    if (TypeConvertable(other, result)) {
+        return 0;
+    }
+    if (TypeConvertable(result, other)) {
+        result = other;
+        return 0;
+    }
+    throw MyErr("TypeMerge failed");
 }
