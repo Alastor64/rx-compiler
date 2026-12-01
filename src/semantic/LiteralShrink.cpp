@@ -24,7 +24,8 @@ int LiteralShrink::visitELiteral(ASTELiteral *node) {
         }
         if (SemanticType::Layer::getIntType(suc) !=
             SemanticType::Layer::ERRMARK) {
-            node->semanticType.setType(suc, root);
+            if (node->semanticType.setType(suc, root))
+                throw MyErr("incons");
             text = S.substr(0, S.length() - 3);
         }
 
@@ -35,7 +36,8 @@ int LiteralShrink::visitELiteral(ASTELiteral *node) {
         }
         if (SemanticType::Layer::getIntType(suc) !=
             SemanticType::Layer::ERRMARK) {
-            node->semanticType.setType(suc, root);
+            if (node->semanticType.setType(suc, root))
+                throw MyErr("incons");
             text = S.substr(0, S.length() - 5);
         }
         int overflow = 0;

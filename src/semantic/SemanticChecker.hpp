@@ -6,6 +6,7 @@
 #include "LiteralShrink.hpp"
 #include "MethodSheink.hpp"
 #include "NameCollect.hpp"
+#include "PathShrink.hpp"
 #include "SelfEraseAndTypeArgsCheck.hpp"
 #include "TypeCheckAndInfer.hpp"
 #include "TypeShrink.hpp"
@@ -34,7 +35,8 @@ class SemanticChecker {
 
     // turn all ASTType into SemanticType
     TypeShrink TS;
-
+    // turn all EPath into SemanticPath
+    PathShrink PS;
     // type check and infer
     TypeCheckAndInfer TCAI;
 

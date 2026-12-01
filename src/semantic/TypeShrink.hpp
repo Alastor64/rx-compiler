@@ -1,12 +1,15 @@
 #pragma once
 #include "ASTvisitor.hpp"
 #include "Crate.hpp"
+#include "SelfParam.hpp"
 #include "SemanticType.hpp"
+#include "Struct.hpp"
 #include "Type.hpp"
 class TypeShrink : public ASTvisitor {
   public:
     ASTCrate *root;
     SemanticType result;
+    string holderStruct;
     void reset();
     int visitCrate(ASTCrate *) override;
     int shrink(ASTType *&, SemanticType &);
@@ -19,4 +22,6 @@ class TypeShrink : public ASTvisitor {
     int visitLet(ASTLet *) override;
     int visitSField(ASTSField *) override;
     int visitOCast(ASTOCast *) override;
+    int visitSelfParam(ASTSelfParam *) override;
+    int visitStruct(ASTStruct *) override;
 };

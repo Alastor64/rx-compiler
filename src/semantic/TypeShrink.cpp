@@ -5,6 +5,7 @@
 #include "MyDef.hpp"
 #include "Param.hpp"
 #include "Path.hpp"
+#include "SelfParam.hpp"
 #include "SemanticType.hpp"
 #include "Struct.hpp"
 #include "Type.hpp"
@@ -12,10 +13,19 @@
 void TypeShrink::reset() {
     root = nullptr;
     result.clear();
+    holderStruct = "";
 }
 int TypeShrink::visitCrate(ASTCrate *node) {
     root = node;
     return node->visitChildren(this);
+}
+int TypeShrink::visitStruct(ASTStruct *node) {
+    if (!holderStruct.empty())
+        throw MyErr("unexpected error in TS vis Struct");
+    holderStruct = node->name;
+    int res = node->visitChildren(this);
+    holderStruct = "";
+    return res;
 }
 int TypeShrink::shrink(ASTType *&node, SemanticType &res) {
     if (!node)
@@ -99,4 +109,11 @@ int TypeShrink::visitFuncDef(ASTFuncDef *node) {
     if (shrink(node->ret, node->semanticType))
         return 1;
     return node->visitChildren(this);
+}
+int TypeShrink::visitSelfParam(ASTSelfParam *node) {
+    if (holderStruct.empty())
+        return 1;
+    if (node->semanticType.setType(holderStruct, root))
+        return 1;
+    return 0;
 }

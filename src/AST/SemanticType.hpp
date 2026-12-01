@@ -57,7 +57,7 @@ class SemanticType {
     void setBool();
     void setInt();
     void setType(int t);
-    void setType(string, ASTCrate *);
+    int setType(string, ASTCrate *);
     Layer &outter();
     const Layer &outter() const;
     void clear();

@@ -34,6 +34,9 @@ int NameCollect::visitCrate(ASTCrate *node) {
         delete i;
         node->impls.pop_back();
     }
+    if (mapHave(root->_funcs, GET_I32) || mapHave(root->_funcs, PRINT_I32) ||
+        mapHave(root->_funcs, PRINTLN_I32))
+        return 1;
     return 0;
 }
 int NameCollect::visitStruct(ASTStruct *node) {

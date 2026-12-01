@@ -19,7 +19,8 @@ int SemanticTool::basicTypeTran(ASTType *&node, SemanticType &res,
             return 1;
         if (!if_basic(tmp->path.front()->id))
             return 1;
-        res.setType(tmp->path.front()->id, root);
+        if (res.setType(tmp->path.front()->id, root))
+            throw MyErr("incons");
         delete node;
         node = nullptr;
         return 0;

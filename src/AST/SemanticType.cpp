@@ -83,10 +83,14 @@ void SemanticType::setInt() {
     setNormal();
     layers.push_back(Layer(SemanticType::Layer::INT));
 }
-void SemanticType::setType(string s, ASTCrate *root) {
+int SemanticType::setType(string s, ASTCrate *root) {
     layers.clear();
     setNormal();
-    layers.push_back(Layer(s, root));
+    static Layer tmp;
+    if (Layer::generate(s, root, tmp))
+        return 1;
+    layers.push_back(tmp);
+    return 0;
 }
 const SemanticType &SemanticType::undef() {
     static const SemanticType tmp = [] {

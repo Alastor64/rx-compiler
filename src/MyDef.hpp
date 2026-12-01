@@ -23,3 +23,6 @@ template <typename T, typename U>
 static int mapHave(const map<T, U> &mp, const T &key) {
     return mp.find(key) != mp.end();
 }
+const string GET_I32 = "get_i32";
+const string PRINT_I32 = "print_i32";
+const string PRINTLN_I32 = "println_i32";
