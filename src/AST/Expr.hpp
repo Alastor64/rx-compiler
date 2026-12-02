@@ -1,7 +1,9 @@
 #pragma once
 #include "AST.hpp"
 #include "MyClasses.hpp"
+#include "SemanticPath.hpp"
 #include "SemanticType.hpp"
+
 
 class ConstexprValue {
   public:
@@ -28,6 +30,7 @@ class ASTEUnit : public ASTExpr {
 class ASTEPath : public ASTExpr {
   public:
     vector<ASTPathSeg *> path;
+    SemanticPath semanticPath;
     using ASTExpr::ASTExpr;
     virtual ~ASTEPath();
     virtual int accept(ASTvisitor *visitor) override;

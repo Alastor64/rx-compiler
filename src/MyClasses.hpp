@@ -73,3 +73,4 @@ class ASTOShift;
 
 class ASTvisitor;
 class SemanticType;
+class SemanticPath;

@@ -2,6 +2,7 @@
 #include "ConstValueErase.hpp"
 #include "ConstValueShrink.hpp"
 #include "Crate.hpp"
+#include "EStructShrink.hpp"
 #include "ImplShrink.hpp"
 #include "LiteralShrink.hpp"
 #include "MethodSheink.hpp"
@@ -35,6 +36,8 @@ class SemanticChecker {
 
     // turn all ASTType into SemanticType
     TypeShrink TS;
+    // replace all EStruct's path with string
+    EStructShrink ESS;
     // turn all EPath into SemanticPath
     PathShrink PS;
     // type check and infer

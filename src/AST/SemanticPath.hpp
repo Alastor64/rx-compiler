@@ -1,9 +1,5 @@
 #pragma once
-#include "Block.hpp"
-#include "Constant.hpp"
-#include "FuncDef.hpp"
-#include "Param.hpp"
-#include "SelfParam.hpp"
+#include "MyClasses.hpp"
 #include "SemanticType.hpp"
 class SPFInner {
   public:
@@ -20,7 +16,8 @@ class SPFInner {
         PL32, //
     };
     int type;
-    SemanticType *holder;
+    SemanticType holder;
+    SPFInner();
 };
 class SPFunc {
   public:
@@ -32,6 +29,8 @@ class SPFunc {
     int type;
     ASTFuncDef *func;
     SPFInner innerFunc;
+    int setFunc(ASTFuncDef *node);
+    SPFunc();
 };
 class SPObject {
   public:
@@ -42,10 +41,16 @@ class SPObject {
         PARAM,
         SELF,
     };
+    int type;
     ASTConstant *con;
     ASTLet *let;
     ASTParam *param;
     ASTSelfParam *self;
+    SPObject();
+    int setConst(ASTConstant *node);
+    int setParam(ASTParam *node);
+    int setSelf(ASTSelfParam *node);
+    int setLet(ASTLet *node);
 };
 class SemanticPath {
   public:
@@ -58,5 +63,11 @@ class SemanticPath {
     SPFunc func;
     SPObject object;
     SemanticPath();
-    SemanticType getType();
+    int setConst(ASTConstant *node);
+    int setFunc(ASTFuncDef *node);
+    int setParam(ASTParam *node);
+    int setSelf(ASTSelfParam *node);
+    int setLet(ASTLet *node);
+    int setAST(ASTnode *node);
+    // SemanticType getType();
 };
