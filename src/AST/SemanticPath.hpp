@@ -15,6 +15,9 @@ class SPFInner {
         PUSH,
         IS_EMPTY,
         REMOVE,
+        G32,  //
+        P32,  // for these three,holder should be nullptr
+        PL32, //
     };
     int type;
     SemanticType *holder;

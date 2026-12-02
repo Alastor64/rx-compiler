@@ -35,6 +35,7 @@ int TypeShrink::shrink(ASTType *&node, SemanticType &res) {
         return 1;
     res.clear();
     swap(res, result);
+    res.setNormal();
     delete node;
     node = nullptr;
     return 0;
@@ -115,5 +116,14 @@ int TypeShrink::visitSelfParam(ASTSelfParam *node) {
         return 1;
     if (node->semanticType.setType(holderStruct, root))
         return 1;
+    if (node->if_and) {
+        if (node->if_mut) {
+            node->semanticType.outter().ref.push_back(
+                SemanticType::Layer::ANDMUT);
+        } else {
+            node->semanticType.outter().ref.push_back(SemanticType::Layer::AND);
+        }
+        node->if_and = node->if_mut = 0;
+    }
     return 0;
 }

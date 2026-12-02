@@ -71,6 +71,7 @@ class ASTESField : public ASTnode {
 class ASTEStruct : public ASTExpr {
   public:
     ASTEPath *path;
+    string name;
     vector<ASTESField *> member;
     ASTEStruct(Span);
     virtual ~ASTEStruct();
