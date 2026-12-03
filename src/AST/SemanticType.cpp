@@ -83,6 +83,7 @@ void SemanticType::setInt() {
     setNormal();
     layers.push_back(Layer(SemanticType::Layer::INT));
 }
+bool SemanticType::empty() { return type == UNDEF && layers.empty(); }
 int SemanticType::setType(string s, ASTCrate *root) {
     layers.clear();
     setNormal();

@@ -62,6 +62,7 @@ class SemanticType {
     const Layer &outter() const;
     void clear();
     void setNormal();
+    bool empty();
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();

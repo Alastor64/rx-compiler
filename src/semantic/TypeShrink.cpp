@@ -2,6 +2,7 @@
 #include "Crate.hpp"
 #include "Expr.hpp"
 #include "FuncDef.hpp"
+#include "MyClasses.hpp"
 #include "MyDef.hpp"
 #include "Param.hpp"
 #include "Path.hpp"
@@ -30,7 +31,8 @@ int TypeShrink::visitStruct(ASTStruct *node) {
 int TypeShrink::shrink(ASTType *&node, SemanticType &res) {
     if (!node)
         return 0;
-    result.clear();
+    if (!result.empty())
+        throw MyErr("unempty result when TS");
     if (node->accept(this))
         return 1;
     res.clear();
@@ -60,23 +62,45 @@ int TypeShrink::visitTRef(ASTTRef *node) {
                                                : SemanticType::Layer::AND);
     return 0;
 }
-int TypeShrink::visitTPath(ASTTPath *node) {
-    if (node->path.size() == 1) {
-        const auto &seg = node->path.front();
-        if (seg->id == "Box" && !mapHave(root->_structs, seg->id)) {
+int TypeShrink::pushSeg(ASTPathSeg *seg) {
+    if (seg->id == "Box" && !mapHave(root->_structs, seg->id)) {
+        if (seg->args.front()->accept(this))
+            return 1;
+        result.outter().ref.push_back(SemanticType::Layer::BOX);
+    } else {
+        SemanticType::Layer tmp;
+        if (SemanticType::Layer::generate(seg->id, root, tmp))
+            return 1;
+        if (!seg->args.empty()) {
             if (seg->args.front()->accept(this))
                 return 1;
-            result.outter().ref.push_back(SemanticType::Layer::BOX);
-        } else {
-            SemanticType::Layer tmp;
-            if (SemanticType::Layer::generate(seg->id, root, tmp))
-                return 1;
-            if (!seg->args.empty()) {
-                if (seg->args.front()->accept(this))
-                    return 1;
-            }
-            result.layers.push_back(tmp);
         }
+        result.layers.push_back(tmp);
+    }
+    return 0;
+}
+int TypeShrink::visitTPath(ASTTPath *node) {
+    if (node->path.size() == 1) {
+        if (pushSeg(node->path.front()))
+            return 1;
+        return 0;
+    }
+    return 1;
+}
+int TypeShrink::visitEPath(ASTEPath *node) {
+    if (node->path.size() == 1) {
+        return 0;
+    } else if (node->path.size() == 2) {
+        if (!result.empty())
+            throw MyErr("unempty result when TS");
+        if (pushSeg(node->path.front()))
+            return 1;
+        result.setNormal();
+        swap(result, node->preType);
+        result.clear();
+        swap(node->path.front(), node->path.back());
+        delete node->path.back();
+        node->path.pop_back();
         return 0;
     }
     return 1;

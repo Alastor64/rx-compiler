@@ -20,8 +20,14 @@ class Void {
 const vector<Void *> nullvecptr = vector<Void *>(0);
 
 template <typename T, typename U>
-static int mapHave(const map<T, U> &mp, const T &key) {
+int mapHave(const map<T, U> &mp, const T &key) {
     return mp.find(key) != mp.end();
+}
+template <typename T> void vecDel(vector<T *> &vec) {
+    for (auto i : vec) {
+        delete i;
+    }
+    vec.clear();
 }
 const string GET_I32 = "get_i32";
 const string PRINT_I32 = "print_i32";

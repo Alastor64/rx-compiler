@@ -12,7 +12,7 @@ class SPFInner {
         IS_EMPTY,
         REMOVE,
         G32,  //
-        P32,  // for these three,holder should be nullptr
+        P32,  // for these three,holder should be UNDEF
         PL32, //
     };
     int type;

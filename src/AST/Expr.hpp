@@ -4,7 +4,6 @@
 #include "SemanticPath.hpp"
 #include "SemanticType.hpp"
 
-
 class ConstexprValue {
   public:
     ConstexprValue();
@@ -31,6 +30,7 @@ class ASTEPath : public ASTExpr {
   public:
     vector<ASTPathSeg *> path;
     SemanticPath semanticPath;
+    SemanticType preType;
     using ASTExpr::ASTExpr;
     virtual ~ASTEPath();
     virtual int accept(ASTvisitor *visitor) override;
