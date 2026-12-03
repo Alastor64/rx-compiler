@@ -5,6 +5,7 @@
 #include "MyDef.hpp"
 #include "Path.hpp"
 #include "SemanticPath.hpp"
+#include "SemanticType.hpp"
 #include "myErr.hpp"
 void PathShrink::reset() {
     root = nullptr;
@@ -41,18 +42,17 @@ int PathShrink::visitEPath(ASTEPath *node) {
     if (state == MAKE_NONE)
         return 1;
     auto &path = node->path;
-    if (path.size() == 1) {
+    auto &name = path.front()->id;
+    if (node->preType.empty()) {
         MAP *tmp;
         if (state == MAKE_OBJ)
             tmp = &obj;
         else
             tmp = &func;
         auto &dic = *tmp;
-        auto &name = path.front()->id;
         if (mapHave(dic, name)) {
             node->semanticPath = dic[name].back();
-            vecDel(path);
-            return 0;
+            // return 0;
         } else if (state == MAKE_FUNC &&
                    (name == GET_I32 || name == PRINT_I32 ||
                     name == PRINTLN_I32)) {
@@ -70,8 +70,31 @@ int PathShrink::visitEPath(ASTEPath *node) {
         } else
             return 1;
     } else {
+        auto &tmp = node->preType;
+        if (tmp.ifStruct()) {
+            auto &target = tmp.layers.front()._struct;
+            if (!target)
+                return 1;
+            if (state == MAKE_OBJ) {
+                if (!mapHave(target->_consts, name))
+                    return 1;
+                node->semanticPath.setAST(target->_consts[name]);
+                // return 0;
+            } else {
+                if (mapHave(target->_methods, name)) {
+                    node->semanticPath.setAST(target->_methods[name]);
+                    // return 0;
+                } else if (name == CLONE) {
+                    node->semanticPath.setInner(tmp, name);
 
+                } else
+                    return 1;
+            }
+        } else
+            return 1;
         // to do
     }
-    throw MyErr("unexpected reach in PS");
+    vecDel(path);
+    // throw MyErr("unexpected reach in PS");
+    return 0;
 }

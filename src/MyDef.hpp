@@ -32,3 +32,4 @@ template <typename T> void vecDel(vector<T *> &vec) {
 const string GET_I32 = "get_i32";
 const string PRINT_I32 = "print_i32";
 const string PRINTLN_I32 = "println_i32";
+const string CLONE = "clone";

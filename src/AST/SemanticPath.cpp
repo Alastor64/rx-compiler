@@ -3,8 +3,12 @@
 #include "Block.hpp"
 #include "Constant.hpp"
 #include "FuncDef.hpp"
+#include "MyDef.hpp"
 #include "Param.hpp"
 #include "SelfParam.hpp"
+#include "SemanticType.hpp"
+#include "Struct.hpp"
+#include <string>
 SemanticPath::SemanticPath() { type = UNDEF; }
 SPObject::SPObject() {
     type = UNDEF;
@@ -76,4 +80,40 @@ int SemanticPath::setAST(ASTnode *node) {
         return setSelf(val);
     } else
         return 1;
+}
+int SemanticPath::setInner(const string &name) {
+    type = FUNC;
+    return func.setInner(name);
+}
+int SemanticPath::setInner(const SemanticType &t, const string &name) {
+    type = FUNC;
+    return func.setInner(t, name);
+}
+int SPFunc::setInner(const string &name) {
+    type = INNER;
+    auto &t = innerFunc.type;
+    if (name == GET_I32)
+        t = SPFInner::G32;
+    else if (name == PRINT_I32)
+        t = SPFInner::P32;
+    else if (name == PRINTLN_I32)
+        t = SPFInner::PL32;
+    else
+        return 1;
+    return 0;
+}
+int SPFunc::setInner(const SemanticType &t, const string &name) {
+    type = INNER;
+    auto &it = innerFunc.type;
+    auto &ih = innerFunc.holder;
+    ih = t;
+    if (name == CLONE) {
+        it = SPFInner::CLONE;
+        if (ih.ifStruct()) {
+            auto node = ih.layers.front()._struct;
+            if (!node->derive.clone())
+                return 1;
+        } else {
+        }
+    }
 }

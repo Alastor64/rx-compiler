@@ -102,3 +102,40 @@ const SemanticType &SemanticType::undef() {
     return tmp;
 }
 SemanticType::SemanticType() { type = UNDEF; }
+bool SemanticType::ifStruct() {
+    return layers.size() == 1 && layers.front().ref.empty() &&
+           layers.front().type == SemanticType::Layer::STRUCT;
+}
+bool SemanticType::cloneable() {
+    if (type != NORMAL)
+        return 0;
+    return cloneable(int(layers.size()) - 1, int(layers.back().ref.size()) - 1);
+}
+bool SemanticType::cloneable(int li, int ri) {
+    if (li < 0)
+        throw MyErr("can not decide cloneable");
+    auto &L = layers.at(li);
+    int _ri = -1;
+    if (li > 0)
+        _ri = int(layers.at(li - 1).ref.size()) - 1;
+    if (ri < 0) {
+        if (L.type == SemanticType::Layer::STRUCT)
+            return L._struct->derive.clone();
+        if (L.type == SemanticType::Layer::INT)
+            throw MyErr("invalid use of cloneable");
+        if (L.ifint())
+            return 1;
+        if (L.type == SemanticType::Layer::VEC)
+            return cloneable(li - 1, _ri);
+        throw MyErr("unknown layer type");
+    } else {
+        auto &R = L.ref.at(ri);
+        if (R == SemanticType::Layer::AND)
+            return 1;
+        if (R == SemanticType::Layer::ANDMUT)
+            return 0;
+        if (R == SemanticType::Layer::BOX)
+            return cloneable(li, ri - 1);
+        throw MyErr("unknown ref type");
+    }
+}

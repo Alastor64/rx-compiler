@@ -54,6 +54,8 @@ class SemanticType {
         NEVER,
         NORMAL,
     };
+    bool cloneable();
+    bool cloneable(int li, int ri);
     void setBool();
     void setInt();
     void setType(int t);
@@ -63,6 +65,7 @@ class SemanticType {
     void clear();
     void setNormal();
     bool empty();
+    bool ifStruct();
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();

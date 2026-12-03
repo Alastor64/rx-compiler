@@ -30,6 +30,8 @@ class SPFunc {
     ASTFuncDef *func;
     SPFInner innerFunc;
     int setFunc(ASTFuncDef *node);
+    int setInner(const string &name);
+    int setInner(const SemanticType &t, const string &name);
     SPFunc();
 };
 class SPObject {
@@ -69,5 +71,7 @@ class SemanticPath {
     int setSelf(ASTSelfParam *node);
     int setLet(ASTLet *node);
     int setAST(ASTnode *node);
+    int setInner(const string &name);
+    int setInner(const SemanticType &t, const string &name);
     // SemanticType getType();
 };
