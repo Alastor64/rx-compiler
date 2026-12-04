@@ -9,18 +9,19 @@
 #include "NameCollect.hpp"
 #include "PathShrink.hpp"
 #include "SelfEraseAndTypeArgsCheck.hpp"
+#include "StructDeriveCheck.hpp"
 #include "TypeCheckAndInfer.hpp"
 #include "TypeShrink.hpp"
 class SemanticChecker {
   public:
     // struct derive check(no class)
     ASTCrate *root;
-    // turn methods' func(pathseg) into string
-    MethodShrink MS;
     // turn impls' type into string
     ImplShrink IS;
     // turn crate's structs and their fields,constants,methods(vector) into map
     NameCollect NC;
+    // turn methods' func(pathseg) into string
+    MethodShrink MS;
     // replace Self(do not handle self) with ture type name,Check all generic
     // args num
     SelfEraseAndTypeArgsCheck SEATAC;
@@ -36,6 +37,9 @@ class SemanticChecker {
 
     // turn all ASTType into SemanticType
     TypeShrink TS;
+    // check struct's derive
+    StructDeriveCheck SDC;
+
     // replace all EStruct's path with string
     EStructShrink ESS;
     // turn all EPath into SemanticPath

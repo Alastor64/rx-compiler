@@ -11,8 +11,8 @@ int SemanticChecker::SemanticCheck(ASTCrate *ast) {
     TS.reset();
     TCAI.reset();
     PS.reset();
-    return StructMultiDeriveCheck(ast) || IS.visit(ast) || NC.visit(ast) ||
-           MS.visit(ast) || SEATAC.visit(ast) || LS.visit(ast) ||
-           CVS.visit(ast) || CVE.visit(ast) || TS.visit(ast) ||
-           ESS.visit(ast) || PS.visit(ast) || TCAI.visit(ast);
+    return /*StructMultiDeriveCheck(ast) ||*/
+        IS.visit(ast) || NC.visit(ast) || MS.visit(ast) || SEATAC.visit(ast) ||
+        LS.visit(ast) || CVS.visit(ast) || CVE.visit(ast) || TS.visit(ast) ||
+        SDC.visit(ast) || ESS.visit(ast) || PS.visit(ast) || TCAI.visit(ast);
 }

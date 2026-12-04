@@ -1,11 +1,23 @@
 #include "StructDeriveCheck.hpp"
 #include "Crate.hpp"
 #include "Struct.hpp"
-bool StructMultiDeriveCheck(ASTStruct *ast) { return ast->derive.err(); }
-bool StructMultiDeriveCheck(ASTCrate *ast) {
-    for (auto i : ast->structs) {
-        if (StructMultiDeriveCheck(i))
-            return 1;
+// bool StructMultiDeriveCheck(ASTStruct *ast) { return ast->derive.err(); }
+// bool StructMultiDeriveCheck(ASTCrate *ast) {
+//     for (auto i : ast->structs) {
+//         if (StructMultiDeriveCheck(i))
+//             return 1;
+//     }
+//     return 0;
+// }
+int StructDeriveCheck::visitStruct(ASTStruct *node) {
+    auto &d = node->derive;
+    if (d.err())
+        return 1;
+    if (d.clone()) {
+        for (auto &i : node->_fields) {
+            if (!i.second->semanticType.cloneable())
+                return 1;
+        }
     }
     return 0;
 }

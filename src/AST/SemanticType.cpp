@@ -123,9 +123,11 @@ bool SemanticType::cloneable(int li, int ri) {
             return L._struct->derive.clone();
         if (L.type == SemanticType::Layer::INT)
             throw MyErr("invalid use of cloneable");
-        if (L.ifint())
+        if (L.ifint() || L.type == SemanticType::Layer::BOOL ||
+            L.type == SemanticType::Layer::UNIT)
             return 1;
-        if (L.type == SemanticType::Layer::VEC)
+        if (L.type == SemanticType::Layer::VEC ||
+            L.type == SemanticType::Layer::ARRAY)
             return cloneable(li - 1, _ri);
         throw MyErr("unknown layer type");
     } else {

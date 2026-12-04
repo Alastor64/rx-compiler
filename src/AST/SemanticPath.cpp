@@ -109,11 +109,6 @@ int SPFunc::setInner(const SemanticType &t, const string &name) {
     ih = t;
     if (name == CLONE) {
         it = SPFInner::CLONE;
-        if (ih.ifStruct()) {
-            auto node = ih.layers.front()._struct;
-            if (!node->derive.clone())
-                return 1;
-        } else {
-        }
+        return ih.cloneable();
     }
 }
