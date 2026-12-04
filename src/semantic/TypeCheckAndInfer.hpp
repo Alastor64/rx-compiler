@@ -3,6 +3,7 @@
 #include "Crate.hpp"
 #include "SemanticType.hpp"
 #include <vector>
+// incomplete
 class TypeCheckAndInfer : public ASTvisitor {
   public:
     ASTCrate *root;

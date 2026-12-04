@@ -7,6 +7,7 @@
 #include "Struct.hpp"
 typename NameCollect::MP NameCollect::tmp;
 int NameCollect::visitCrate(ASTCrate *node) {
+    root = node;
     bool res = 0;
     tmp.clear();
     string x;
@@ -22,8 +23,13 @@ int NameCollect::visitCrate(ASTCrate *node) {
     if (collect(tmp, node->consts, node->_consts))
         return 1;
     tmp.clear();
-    root = node;
-    for (auto i : node->_structs) {
+    if (mapHave(root->_funcs, GET_I32) || mapHave(root->_funcs, PRINT_I32) ||
+        mapHave(root->_funcs, PRINTLN_I32))
+        return 1;
+    if (mapHave(root->_consts, GET_I32) || mapHave(root->_consts, PRINT_I32) ||
+        mapHave(root->_consts, PRINTLN_I32))
+        return 1;
+    for (auto &i : node->_funcs) {
         if (i.second->accept(this))
             return 1;
     }
@@ -34,9 +40,11 @@ int NameCollect::visitCrate(ASTCrate *node) {
         delete i;
         node->impls.pop_back();
     }
-    if (mapHave(root->_funcs, GET_I32) || mapHave(root->_funcs, PRINT_I32) ||
-        mapHave(root->_funcs, PRINTLN_I32))
-        return 1;
+    for (auto i : node->_structs) {
+        if (i.second->accept(this))
+            return 1;
+    }
+
     return 0;
 }
 int NameCollect::visitStruct(ASTStruct *node) {
@@ -44,6 +52,9 @@ int NameCollect::visitStruct(ASTStruct *node) {
     if (collect(tmp, node->fields, node->_fields))
         return 1;
     tmp.clear();
+    for (auto &i : node->_methods)
+        if (i.second->accept(this))
+            return 1;
     return 0;
 }
 int NameCollect::visitFuncDef(ASTFuncDef *node) {

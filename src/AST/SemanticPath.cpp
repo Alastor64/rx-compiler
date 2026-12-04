@@ -111,4 +111,39 @@ int SPFunc::setInner(const SemanticType &t, const string &name) {
         it = SPFInner::CLONE;
         return ih.cloneable();
     }
+    auto &L = ih.outter();
+    if (name == "new") {
+        it = SPFInner::NEW;
+        if (L.ref.empty()) {
+            if (L.type == SemanticType::Layer::VEC)
+                return 0;
+            return 1;
+        } else {
+            if (L.ref.back() == SemanticType::Layer::BOX)
+                return 0;
+            return 1;
+        }
+    }
+    if (name == "len") {
+        it = SPFInner::LEN;
+        if (!L.ref.empty())
+            return 1;
+        if (L.type == SemanticType::Layer::ARRAY ||
+            L.type == SemanticType::Layer::VEC)
+            return 0;
+        return 1;
+    }
+    if (!L.ref.empty())
+        return 1;
+    if (L.type != SemanticType::Layer::VEC)
+        return 1;
+    if (name == "push")
+        it = SPFInner::PUSH;
+    else if (name == "is_empty")
+        it = SPFInner::IS_EMPTY;
+    else if (name == "remove")
+        it = SPFInner::REMOVE;
+    else
+        return 1;
+    return 0;
 }
