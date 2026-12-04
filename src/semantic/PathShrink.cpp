@@ -1,4 +1,5 @@
 #include "PathShrink.hpp"
+#include "Block.hpp"
 #include "Crate.hpp"
 #include "Expr.hpp"
 #include "FuncDef.hpp"
@@ -9,52 +10,48 @@
 #include "myErr.hpp"
 void PathShrink::reset() {
     root = nullptr;
-    state = MAKE_NONE;
-    obj.clear();
-    func.clear();
+    // state = MAKE_NONE;
+    symbol.clear();
 }
 int PathShrink::visitCrate(ASTCrate *node) {
     root = node;
-    if (addMap(node->_consts, obj))
+    if (addMap(node->_consts, symbol))
         return 1;
-    if (addMap(node->_funcs, func))
+    if (addMap(node->_funcs, symbol))
         return 1;
-    delMap(node->_funcs, func);
-    delMap(node->_consts, obj);
-    return visitChildren(node);
+    int res = visitChildren(node);
+    if (delMap(node->_funcs, symbol))
+        return 1;
+    if (delMap(node->_consts, symbol))
+        return 1;
+    return res;
 }
 int PathShrink::visitFuncDef(ASTFuncDef *node) {
     if (node->self) {
-        if (addSingle("self", node->self, obj))
+        if (addSingle("self", node->self, symbol))
             return 1;
     }
-    if (addMap(node->_params, obj))
+    if (addMap(node->_params, symbol))
         return 1;
     int res = visitChildren(node);
-    delMap(node->_params, obj);
+    if (delMap(node->_params, symbol))
+        return 1;
     if (node->self) {
-        if (delSingle("self", obj))
+        if (delSingle("self", symbol))
             return 1;
     }
     return res;
 }
 int PathShrink::visitEPath(ASTEPath *node) {
-    if (state == MAKE_NONE)
-        return 1;
+    // if (state == MAKE_NONE)
+    //     return 1;
     auto &path = node->path;
     auto &name = path.front()->id;
     if (node->preType.empty()) {
-        MAP *tmp;
-        if (state == MAKE_OBJ)
-            tmp = &obj;
-        else
-            tmp = &func;
-        auto &dic = *tmp;
-        if (mapHave(dic, name)) {
-            node->semanticPath = dic[name].back();
+        if (mapVecHave(symbol, name)) {
+            node->semanticPath = symbol[name].back();
             // return 0;
-        } else if (state == MAKE_FUNC &&
-                   (name == GET_I32 || name == PRINT_I32 ||
+        } else if ((name == GET_I32 || name == PRINT_I32 ||
                     name == PRINTLN_I32)) {
             auto &val = node->semanticPath;
             val.type = SemanticPath::FUNC;
@@ -75,26 +72,29 @@ int PathShrink::visitEPath(ASTEPath *node) {
             auto &target = tmp.layers.front()._struct;
             if (!target)
                 return 1;
-            if (state == MAKE_OBJ) {
-                if (!mapHave(target->_consts, name))
-                    return 1;
+            if (mapHave(target->_consts, name))
                 node->semanticPath.setAST(target->_consts[name]);
-                // return 0;
-            } else {
-                if (mapHave(target->_methods, name)) {
-                    node->semanticPath.setAST(target->_methods[name]);
-                    // return 0;
-                } else if (name == CLONE) {
-                    node->semanticPath.setInner(tmp, name);
-
-                } else
+            else if (mapHave(target->_methods, name))
+                node->semanticPath.setAST(target->_methods[name]);
+            else {
+                if (node->semanticPath.setInner(tmp, name))
                     return 1;
             }
-        } else
-            return 1;
-        // to do
+        } else {
+            if (node->semanticPath.setInner(tmp, name))
+                return 1;
+        }
     }
+    // if (state == MAKE_FUNC) {
+    //     if (node->semanticPath.type != SemanticPath::FUNC)
+    //         return 1;
+    // }
+    // if (state == MAKE_OBJ) {
+    //     if (node->semanticPath.type != SemanticPath::OBJECT)
+    //         return 1;
+    // }
     vecDel(path);
     // throw MyErr("unexpected reach in PS");
     return 0;
 }
+int PathShrink::visitLet(ASTLet *node) { node->expr->accept(this); }

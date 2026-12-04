@@ -23,6 +23,10 @@ template <typename T, typename U>
 int mapHave(const map<T, U> &mp, const T &key) {
     return mp.find(key) != mp.end();
 }
+template <typename T, typename U>
+int mapVecHave(const map<T, vector<U>> &mp, const T &key) {
+    return mp.find(key) != mp.end() && !mp.find(key)->second.empty();
+}
 template <typename T> void vecDel(vector<T *> &vec) {
     for (auto i : vec) {
         delete i;

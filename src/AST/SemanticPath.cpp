@@ -86,6 +86,8 @@ int SemanticPath::setInner(const string &name) {
     return func.setInner(name);
 }
 int SemanticPath::setInner(const SemanticType &t, const string &name) {
+    if (t.type != SemanticType::NORMAL || t.layers.empty())
+        return 1;
     type = FUNC;
     return func.setInner(t, name);
 }
@@ -109,7 +111,7 @@ int SPFunc::setInner(const SemanticType &t, const string &name) {
     ih = t;
     if (name == CLONE) {
         it = SPFInner::CLONE;
-        return ih.cloneable();
+        return !ih.cloneable();
     }
     auto &L = ih.outter();
     if (name == "new") {
