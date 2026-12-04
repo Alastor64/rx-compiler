@@ -69,6 +69,7 @@ class SemanticType {
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();
+    int intdefaut(); // ret if changed instead of err
     SemanticType();
     vector<Layer> layers; // head:inner tail:outter
     int type;

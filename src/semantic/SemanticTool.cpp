@@ -204,5 +204,6 @@ int SemanticTool::TypeMerge(const SemanticType &other, SemanticType &result) {
         result = other;
         return 0;
     }
-    throw MyErr("TypeMerge failed");
+    return 1;
+    // throw MyErr("TypeMerge failed");
 }

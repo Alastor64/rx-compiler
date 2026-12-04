@@ -141,3 +141,17 @@ bool SemanticType::cloneable(int li, int ri) {
         throw MyErr("unknown ref type");
     }
 }
+int SemanticType::intdefaut() {
+    if (type != NORMAL)
+        return 0;
+    int res = 0;
+    for (auto &i : layers) {
+        if (i.type == SemanticType::Layer::INT) {
+            i.type = SemanticType::Layer::I32;
+            res++;
+        }
+    }
+    if (res > 1)
+        throw MyErr("multi int");
+    return res;
+}
