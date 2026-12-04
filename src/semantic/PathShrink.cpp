@@ -45,7 +45,10 @@ int PathShrink::visitFuncDef(ASTFuncDef *node) {
 int PathShrink::visitEPath(ASTEPath *node) {
     // if (state == MAKE_NONE)
     //     return 1;
+
     auto &path = node->path;
+    if (path.size() != 1)
+        throw MyErr("unexpected path size in PS");
     auto &name = path.front()->id;
     if (node->preType.empty()) {
         if (mapVecHave(symbol, name)) {
@@ -72,11 +75,13 @@ int PathShrink::visitEPath(ASTEPath *node) {
             auto &target = tmp.layers.front()._struct;
             if (!target)
                 return 1;
-            if (mapHave(target->_consts, name))
-                node->semanticPath.setAST(target->_consts[name]);
-            else if (mapHave(target->_methods, name))
-                node->semanticPath.setAST(target->_methods[name]);
-            else {
+            if (mapHave(target->_consts, name)) {
+                if (node->semanticPath.setAST(target->_consts[name]))
+                    return 1;
+            } else if (mapHave(target->_methods, name)) {
+                if (node->semanticPath.setAST(target->_methods[name]))
+                    return 1;
+            } else {
                 if (node->semanticPath.setInner(tmp, name))
                     return 1;
             }
@@ -97,4 +102,27 @@ int PathShrink::visitEPath(ASTEPath *node) {
     // throw MyErr("unexpected reach in PS");
     return 0;
 }
-int PathShrink::visitLet(ASTLet *node) { node->expr->accept(this); }
+int PathShrink::visitLet(ASTLet *node) {
+    if (node->expr->accept(this))
+        return 1;
+    if (addSingle(node->id, node, symbol))
+        return 1;
+    return 0;
+}
+int PathShrink::visitBlock(ASTBlock *node) {
+    for (auto i : node->statement) {
+        if (i->accept(this))
+            return 1;
+    }
+    if (node->tail)
+        if (node->tail->accept(this))
+            return 1;
+    for (auto i : node->statement) {
+        if (i->kind == ASTStatement::LET) {
+            auto &name = i->let->id;
+            if (delSingle(name, symbol))
+                return 1;
+        }
+    }
+    return 0;
+}

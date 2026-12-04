@@ -51,4 +51,5 @@ class PathShrink : public ASTvisitor {
     int visitFuncDef(ASTFuncDef *) override;
     int visitEPath(ASTEPath *) override;
     int visitLet(ASTLet *) override;
+    int visitBlock(ASTBlock *) override;
 };
