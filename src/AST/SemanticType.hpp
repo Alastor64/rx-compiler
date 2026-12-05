@@ -66,6 +66,7 @@ class SemanticType {
     void setNormal();
     bool empty();
     bool ifStruct();
+    bool ifArray();
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();

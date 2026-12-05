@@ -20,11 +20,7 @@ int TypeCheckAndInfer::visitEArray(ASTEArray *node) {
     auto &tmp = node->semanticType;
     tmp = expect();
     if (tmp.type != SemanticType::UNDEF) {
-        if (tmp.type != SemanticType::NORMAL)
-            throw MyErr("why never in TCAI");
-        if (!tmp.outter().ref.empty())
-            return 1;
-        if (tmp.outter().type != SemanticType::Layer::ARRAY)
+        if (!tmp.ifArray())
             return 1;
         if (tmp.outter().len != node->elem.size())
             return 1;
@@ -38,16 +34,48 @@ int TypeCheckAndInfer::visitEArray(ASTEArray *node) {
         }
         expects.pop_back();
     } else {
+        expects.push_back(SemanticType::undef());
         for (auto i : node->elem) {
             if (i->accept(this))
                 return 1;
             if (SemanticTool::TypeMerge(i->semanticType, tmp))
                 return 1;
         }
+        expects.pop_back();
     }
     if (tmp.type != SemanticType::NEVER) {
         tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
         tmp.outter().len = node->elem.size();
+    }
+    tmp.intdefaut();
+    return 0;
+}
+int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
+    auto &tmp = node->semanticType;
+    tmp = expect();
+    if (tmp.type != SemanticType::UNDEF) {
+        if (!tmp.ifArray())
+            return 1;
+        if (tmp.outter().len != node->_len)
+            return 1;
+        tmp.layers.pop_back();
+        expects.push_back(tmp);
+        if (node->elem->accept(this))
+            return 1;
+        expects.pop_back();
+        if (!SemanticTool::TypeConvertable(node->elem->semanticType, tmp))
+            return 1;
+    } else {
+        expects.push_back(SemanticType::undef());
+        if (node->elem->accept(this))
+            return 1;
+        expects.pop_back();
+        if (SemanticTool::TypeMerge(node->elem->semanticType, tmp))
+            return 1;
+    }
+    if (tmp.type != SemanticType::NEVER) {
+        tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
+        tmp.outter().len = node->_len;
     }
     tmp.intdefaut();
     return 0;

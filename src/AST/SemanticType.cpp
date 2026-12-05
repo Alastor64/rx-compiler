@@ -103,8 +103,12 @@ const SemanticType &SemanticType::undef() {
 }
 SemanticType::SemanticType() { type = UNDEF; }
 bool SemanticType::ifStruct() {
-    return layers.size() == 1 && layers.front().ref.empty() &&
+    return type == NORMAL && layers.size() == 1 && layers.front().ref.empty() &&
            layers.front().type == SemanticType::Layer::STRUCT;
+}
+bool SemanticType::ifArray() {
+    return type == NORMAL && !layers.empty() && layers.front().ref.empty() &&
+           layers.front().type == SemanticType::Layer::ARRAY;
 }
 bool SemanticType::cloneable() {
     if (type != NORMAL)

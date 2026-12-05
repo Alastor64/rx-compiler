@@ -12,6 +12,7 @@ class TypeCheckAndInfer : public ASTvisitor {
     const SemanticType &expect();
     void reset();
     int visitEArray(ASTEArray *) override;
+    int visitERepeat(ASTERepeat *) override;
     // int visitEPath(ASTEPath *) override;
     // int LUB(SemanticType &exp, const vector<SemanticType> &a);
 };
