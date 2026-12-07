@@ -111,8 +111,8 @@ bool SemanticType::ifStruct() {
            layers.front().type == SemanticType::Layer::STRUCT;
 }
 bool SemanticType::ifArray() {
-    return type == NORMAL && !layers.empty() && layers.front().ref.empty() &&
-           layers.front().type == SemanticType::Layer::ARRAY;
+    return type == NORMAL && !layers.empty() && outter().ref.empty() &&
+           outter().type == SemanticType::Layer::ARRAY;
 }
 bool SemanticType::cloneable() {
     if (type != NORMAL)

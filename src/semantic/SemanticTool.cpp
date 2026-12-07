@@ -179,8 +179,7 @@ int SemanticTool::TypeSatisfy(const SemanticType &actual,
     if (expected.type == SemanticType::UNDEF) {
         return 1;
     } else if (actual.type != SemanticType::UNDEF) {
-        if (!TypeConvertable(actual, expected))
-            return 1;
+        return TypeConvertable(actual, expected);
     } else
         throw MyErr("TypeInfer but actual UNDEF");
     return 0;
