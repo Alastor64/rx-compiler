@@ -1,6 +1,7 @@
 #include "TypeCheckAndInfer.hpp"
 #include "Block.hpp"
 #include "Expr.hpp"
+#include "FuncDef.hpp"
 #include "SemanticTool.hpp"
 #include "SemanticType.hpp"
 #include "myErr.hpp"
@@ -48,7 +49,7 @@ int TypeCheckAndInfer::visitEArray(ASTEArray *node) {
         tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
         tmp.outter().len = node->elem.size();
     }
-    tmp.intdefault();
+    // tmp.intdefault();
     return 0;
 }
 int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
@@ -75,10 +76,12 @@ int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
             return 1;
     }
     if (tmp.type != SemanticType::NEVER) {
+        if (node->_len > 1 && !tmp.copyable())
+            return 1;
         tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
         tmp.outter().len = node->_len;
     }
-    tmp.intdefault();
+    // tmp.intdefault();
     return 0;
 }
 int TypeCheckAndInfer::visitLet(ASTLet *node) {
@@ -91,7 +94,7 @@ int TypeCheckAndInfer::visitLet(ASTLet *node) {
         return 1;
     if (node->semanticType.type == SemanticType::Layer::UNDEF)
         node->semanticType = node->expr->semanticType;
-    node->semanticType.intdefault();
+    // node->semanticType.intdefault();
     return 0;
 }
 int TypeCheckAndInfer::visitBlock(ASTBlock *node) {
@@ -114,6 +117,37 @@ int TypeCheckAndInfer::visitBlock(ASTBlock *node) {
             node->semanticType.setNever();
         else
             node->semanticType.setType(SemanticType::Layer::UNIT);
+    }
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitFuncDef(ASTFuncDef *node) {
+    expects.push_back(node->semanticType);
+    if (node->block->accept(this))
+        return 1;
+    expects.pop_back();
+    if (!SemanticTool::TypeSatisfy(node->block->semanticType,
+                                   node->semanticType))
+        return 1;
+    SemanticType tmp;
+    for (auto &i : node->bindReturns) {
+        if (i->value)
+            tmp = i->value->semanticType;
+        else
+            tmp.setType(SemanticType::Layer::UNIT);
+        if (!SemanticTool::TypeSatisfy(tmp, node->semanticType))
+            return 1;
+    }
+    return 0;
+}
+int TypeCheckAndInfer::visitELiteral(ASTELiteral *node) {
+    if (node->semanticType.outter().type == SemanticType::Layer::INT) {
+        if (expect().ifInt()) {
+            node->semanticType = expect();
+        } else {
+            node->semanticType.setType(SemanticType::Layer::I32);
+        }
     }
     if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
         return 1;

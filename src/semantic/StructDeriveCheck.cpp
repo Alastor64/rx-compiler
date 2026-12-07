@@ -19,5 +19,13 @@ int StructDeriveCheck::visitStruct(ASTStruct *node) {
                 return 1;
         }
     }
+    if (d.copy()) {
+        if (!d.clone())
+            return 1;
+        for (auto &i : node->_fields) {
+            if (!i.second->semanticType.copyable())
+                return 1;
+        }
+    }
     return 0;
 }

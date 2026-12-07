@@ -56,6 +56,8 @@ class SemanticType {
     };
     bool cloneable();
     bool cloneable(int li, int ri);
+    bool copyable();
+    bool copyable(int li, int ri);
     void setBool();
     void setInt();
     void setType(int t);
@@ -66,12 +68,13 @@ class SemanticType {
     void setNormal();
     void setNever();
     bool empty();
-    bool ifStruct();
-    bool ifArray();
+    bool ifStruct() const;
+    bool ifArray() const;
+    bool ifInt() const;
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();
-    int intdefault(); // ret if changed instead of err
+    // int intdefault(); // ret if changed instead of err
     SemanticType();
     vector<Layer> layers; // head:inner tail:outter
     int type;

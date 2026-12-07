@@ -106,17 +106,21 @@ const SemanticType &SemanticType::undef() {
     return tmp;
 }
 SemanticType::SemanticType() { type = UNDEF; }
-bool SemanticType::ifStruct() {
+bool SemanticType::ifStruct() const {
     return type == NORMAL && layers.size() == 1 && layers.front().ref.empty() &&
            layers.front().type == SemanticType::Layer::STRUCT;
 }
-bool SemanticType::ifArray() {
+bool SemanticType::ifInt() const {
+    return type == NORMAL && layers.size() == 1 && layers.front().ref.empty() &&
+           layers.front().ifint();
+}
+bool SemanticType::ifArray() const {
     return type == NORMAL && !layers.empty() && outter().ref.empty() &&
            outter().type == SemanticType::Layer::ARRAY;
 }
 bool SemanticType::cloneable() {
     if (type != NORMAL)
-        return 0;
+        throw MyErr("illegal use of cloneable");
     return cloneable(int(layers.size()) - 1, int(layers.back().ref.size()) - 1);
 }
 bool SemanticType::cloneable(int li, int ri) {
@@ -149,19 +153,55 @@ bool SemanticType::cloneable(int li, int ri) {
         throw MyErr("unknown ref type");
     }
 }
-int SemanticType::intdefault() {
-    if (type == UNDEF)
-        throw MyErr("illegal use of intdefault");
+bool SemanticType::copyable() {
     if (type != NORMAL)
-        return 0;
-    int res = 0;
-    for (auto &i : layers) {
-        if (i.type == SemanticType::Layer::INT) {
-            i.type = SemanticType::Layer::I32;
-            res++;
-        }
-    }
-    if (res > 1)
-        throw MyErr("multi int");
-    return res;
+        throw MyErr("illegal use of copyable");
+    return copyable(int(layers.size()) - 1, int(layers.back().ref.size()) - 1);
 }
+bool SemanticType::copyable(int li, int ri) {
+    if (li < 0)
+        throw MyErr("can not decide copyable");
+    auto &L = layers.at(li);
+    int _ri = -1;
+    if (li > 0)
+        _ri = int(layers.at(li - 1).ref.size()) - 1;
+    if (ri < 0) {
+        if (L.type == SemanticType::Layer::STRUCT)
+            return L._struct->derive.copy();
+        if (L.type == SemanticType::Layer::INT)
+            throw MyErr("invalid use of copyable");
+        if (L.ifint() || L.type == SemanticType::Layer::BOOL ||
+            L.type == SemanticType::Layer::UNIT)
+            return 1;
+        if (L.type == SemanticType::Layer::VEC)
+            return 0;
+        if (L.type == SemanticType::Layer::ARRAY)
+            return copyable(li - 1, _ri);
+        throw MyErr("unknown layer type");
+    } else {
+        auto &R = L.ref.at(ri);
+        if (R == SemanticType::Layer::AND)
+            return 1;
+        if (R == SemanticType::Layer::ANDMUT)
+            return 0;
+        if (R == SemanticType::Layer::BOX)
+            return 0;
+        throw MyErr("unknown ref type");
+    }
+}
+// int SemanticType::intdefault() {
+//     if (type == UNDEF)
+//         throw MyErr("illegal use of intdefault");
+//     if (type != NORMAL)
+//         return 0;
+//     int res = 0;
+//     for (auto &i : layers) {
+//         if (i.type == SemanticType::Layer::INT) {
+//             i.type = SemanticType::Layer::I32;
+//             res++;
+//         }
+//     }
+//     if (res > 1)
+//         throw MyErr("multi int");
+//     return res;
+// }

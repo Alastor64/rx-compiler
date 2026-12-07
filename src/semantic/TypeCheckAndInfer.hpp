@@ -15,6 +15,8 @@ class TypeCheckAndInfer : public ASTvisitor {
     int visitERepeat(ASTERepeat *) override;
     int visitLet(ASTLet *) override;
     int visitBlock(ASTBlock *) override;
+    int visitFuncDef(ASTFuncDef *) override;
+    int visitELiteral(ASTELiteral *) override;
     // int visitEPath(ASTEPath *) override;
     // int LUB(SemanticType &exp, const vector<SemanticType> &a);
 };
