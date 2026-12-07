@@ -1,6 +1,7 @@
 #pragma once
 #include "AST.hpp"
 #include "Block.hpp"
+#include "Expr.hpp"
 #include "Param.hpp"
 #include "SelfParam.hpp"
 #include "Type.hpp"
@@ -13,6 +14,7 @@ class ASTFuncDef : public ASTnode {
     map<string, ASTParam *> _params;
     ASTType *ret;
     ASTBlock *block;
+    vector<ASTEBranch *> bindReturns; // not a children ,do not visit/delete it!
     ASTFuncDef(Span p);
     virtual ~ASTFuncDef();
     virtual int accept(ASTvisitor *visitor) override;

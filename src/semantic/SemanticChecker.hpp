@@ -1,4 +1,5 @@
 #pragma once
+#include "BranchLink.hpp"
 #include "ConstValueErase.hpp"
 #include "ConstValueShrink.hpp"
 #include "Crate.hpp"
@@ -44,6 +45,8 @@ class SemanticChecker {
     EStructShrink ESS;
     // turn all EPath into SemanticPath
     PathShrink PS;
+    // link return and func / break,continue and loop,while;
+    BranchLink BL;
     // type check and infer
     TypeCheckAndInfer TCAI;
 

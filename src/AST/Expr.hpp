@@ -3,6 +3,7 @@
 #include "MyClasses.hpp"
 #include "SemanticPath.hpp"
 #include "SemanticType.hpp"
+#include <vector>
 
 class ConstexprValue {
   public:
@@ -15,6 +16,7 @@ class ConstexprValue {
 class ASTExpr : public ASTnode {
   public:
     ASTExpr(Span);
+    bool if_diverging;
     // ConstexprValue constexprValue;
     virtual int accept(ASTvisitor *visitor) override;
     virtual int visitChildren(ASTvisitor *) override;
@@ -59,6 +61,7 @@ class ASTEWhile : public ASTExpr {
     Kind kind;
     ASTExpr *condition;
     ASTBlock *block;
+    vector<ASTEBranch *> bindBreaks; // not a children ,do not visit/delete it!
     virtual int accept(ASTvisitor *visitor) override;
     virtual int visitChildren(ASTvisitor *visitor) override;
 };
@@ -127,6 +130,8 @@ class ASTEBranch : public ASTExpr {
     };
     Kind kind;
     ASTExpr *value;
+    ASTEWhile *bindLoop;  // not a children ,do not visit/delete it!
+    ASTFuncDef *bindFunc; // not a children ,do not visit/delete it!
     ASTEBranch(Span);
     virtual ~ASTEBranch();
     virtual int accept(ASTvisitor *visitor) override;

@@ -29,6 +29,7 @@ class SemanticTool {
     // do not check ref
     static int LayerConvertable(const SemanticType::Layer &actual,
                                 const SemanticType::Layer &target);
-    static int TypeInfer(const SemanticType &actual, SemanticType &expected);
+    static int TypeSatisfy(const SemanticType &actual,
+                           const SemanticType &expected);
     static int TypeMerge(const SemanticType &other, SemanticType &result);
 };

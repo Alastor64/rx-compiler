@@ -13,6 +13,8 @@ class TypeCheckAndInfer : public ASTvisitor {
     void reset();
     int visitEArray(ASTEArray *) override;
     int visitERepeat(ASTERepeat *) override;
+    int visitLet(ASTLet *) override;
+    int visitBlock(ASTBlock *) override;
     // int visitEPath(ASTEPath *) override;
     // int LUB(SemanticType &exp, const vector<SemanticType> &a);
 };

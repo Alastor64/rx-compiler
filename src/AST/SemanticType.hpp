@@ -64,13 +64,14 @@ class SemanticType {
     const Layer &outter() const;
     void clear();
     void setNormal();
+    void setNever();
     bool empty();
     bool ifStruct();
     bool ifArray();
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();
-    int intdefaut(); // ret if changed instead of err
+    int intdefault(); // ret if changed instead of err
     SemanticType();
     vector<Layer> layers; // head:inner tail:outter
     int type;

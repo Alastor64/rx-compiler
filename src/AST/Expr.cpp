@@ -63,7 +63,7 @@ ConstexprValue::ConstexprValue() {
     overflow = 0;
     minus = 0;
 }
-ASTExpr::ASTExpr(Span p) : ASTnode(p) {}
+ASTExpr::ASTExpr(Span p) : ASTnode(p) { if_diverging = 0; }
 ASTELiteral::ASTELiteral(Span p) : ASTExpr(p) { type = INT; }
 ASTEArray::~ASTEArray() {
     for (auto &i : elem) {
@@ -150,7 +150,11 @@ ASTOMethod::~ASTOMethod() {
         i = nullptr;
     }
 }
-ASTEBranch::ASTEBranch(Span p) : ASTExpr(p) { value = nullptr; }
+ASTEBranch::ASTEBranch(Span p) : ASTExpr(p) {
+    value = nullptr;
+    bindLoop = nullptr;
+    bindFunc = nullptr;
+}
 ASTEBranch::~ASTEBranch() {
     delete value;
     value = nullptr;

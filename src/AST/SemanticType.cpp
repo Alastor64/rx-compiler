@@ -39,6 +39,10 @@ void SemanticType::clear() {
     type = UNDEF;
 }
 void SemanticType::setNormal() { type = NORMAL; }
+void SemanticType::setNever() {
+    type = NEVER;
+    layers.clear();
+}
 bool SemanticType::operator==(const SemanticType &x) const {
     return layers == x.layers && type == x.type;
 }
@@ -145,7 +149,9 @@ bool SemanticType::cloneable(int li, int ri) {
         throw MyErr("unknown ref type");
     }
 }
-int SemanticType::intdefaut() {
+int SemanticType::intdefault() {
+    if (type == UNDEF)
+        throw MyErr("illegal use of intdefault");
     if (type != NORMAL)
         return 0;
     int res = 0;

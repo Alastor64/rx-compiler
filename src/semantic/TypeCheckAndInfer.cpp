@@ -1,4 +1,5 @@
 #include "TypeCheckAndInfer.hpp"
+#include "Block.hpp"
 #include "Expr.hpp"
 #include "SemanticTool.hpp"
 #include "SemanticType.hpp"
@@ -29,7 +30,7 @@ int TypeCheckAndInfer::visitEArray(ASTEArray *node) {
         for (auto i : node->elem) {
             if (i->accept(this))
                 return 1;
-            if (!SemanticTool::TypeConvertable(i->semanticType, tmp))
+            if (!SemanticTool::TypeSatisfy(i->semanticType, tmp))
                 return 1;
         }
         expects.pop_back();
@@ -47,7 +48,7 @@ int TypeCheckAndInfer::visitEArray(ASTEArray *node) {
         tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
         tmp.outter().len = node->elem.size();
     }
-    tmp.intdefaut();
+    tmp.intdefault();
     return 0;
 }
 int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
@@ -63,7 +64,7 @@ int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
         if (node->elem->accept(this))
             return 1;
         expects.pop_back();
-        if (!SemanticTool::TypeConvertable(node->elem->semanticType, tmp))
+        if (!SemanticTool::TypeSatisfy(node->elem->semanticType, tmp))
             return 1;
     } else {
         expects.push_back(SemanticType::undef());
@@ -77,6 +78,44 @@ int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
         tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
         tmp.outter().len = node->_len;
     }
-    tmp.intdefaut();
+    tmp.intdefault();
+    return 0;
+}
+int TypeCheckAndInfer::visitLet(ASTLet *node) {
+    expects.push_back(node->semanticType);
+    if (node->expr->accept(this))
+        return 1;
+    expects.pop_back();
+    if (!SemanticTool::TypeSatisfy(node->expr->semanticType,
+                                   node->semanticType))
+        return 1;
+    if (node->semanticType.type == SemanticType::Layer::UNDEF)
+        node->semanticType = node->expr->semanticType;
+    node->semanticType.intdefault();
+    return 0;
+}
+int TypeCheckAndInfer::visitBlock(ASTBlock *node) {
+    for (auto &i : node->statement) {
+        if (i->kind == ASTStatement::EXPR) {
+            expects.push_back(SemanticType::undef());
+        }
+        if (i->accept(this))
+            return 1;
+        if (i->kind == ASTStatement::EXPR) {
+            expects.pop_back();
+        }
+    }
+    if (node->tail) {
+        if (node->tail->accept(this))
+            return 1;
+        node->semanticType = node->tail->semanticType;
+    } else {
+        if (node->if_diverging)
+            node->semanticType.setNever();
+        else
+            node->semanticType.setType(SemanticType::Layer::UNIT);
+    }
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
     return 0;
 }
