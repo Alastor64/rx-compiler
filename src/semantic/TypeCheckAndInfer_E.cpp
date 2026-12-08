@@ -187,6 +187,13 @@ int TypeCheckAndInfer::visitEIf(ASTEIf *node) {
 }
 int TypeCheckAndInfer::visitEStruct(ASTEStruct *node) {
     node->semanticType.setStruct(node->_struct);
-    // node->member;
-    // for(auto&i:node->member)
+    for (auto &i : node->member) {
+        push() = i->semanticType;
+        if (i->value->accept(this))
+            return 1;
+        pop();
+    }
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
 }

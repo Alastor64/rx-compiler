@@ -6,3 +6,4 @@
 #include "SemanticType.hpp"
 #include "TypeCheckAndInfer.hpp"
 #include "myErr.hpp"
+int TypeCheckAndInfer::visitOBinary(ASTOBinary *node) {}

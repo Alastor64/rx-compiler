@@ -30,7 +30,12 @@ int EStructCheckAndShrink::visitEStruct(ASTEStruct *node) {
             return 1;
         if (mapHave(tmp, i->id))
             return 1;
+        i->semanticType = node->_struct->_fields[i->id]->semanticType;
         tmp[i->id] = 1;
+    }
+    for (auto &i : node->_struct->_fields) {
+        if (!mapHave(tmp, i.first))
+            return 1;
     }
     return visitChildren(node);
 }
