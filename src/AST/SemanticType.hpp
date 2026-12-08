@@ -61,6 +61,7 @@ class SemanticType {
     void setBool();
     void setUnit();
     void setInt();
+    void setStruct(ASTStruct *node);
     void setType(int t);
     int setType(string, ASTCrate *);
     Layer &outter();

@@ -159,7 +159,10 @@ ASTEBranch::~ASTEBranch() {
     delete value;
     value = nullptr;
 }
-ASTEStruct::ASTEStruct(Span p) : ASTExpr(p) { path = nullptr; }
+ASTEStruct::ASTEStruct(Span p) : ASTExpr(p) {
+    path = nullptr;
+    _struct = nullptr;
+}
 ASTEStruct::~ASTEStruct() {
     delete path;
     path = nullptr;

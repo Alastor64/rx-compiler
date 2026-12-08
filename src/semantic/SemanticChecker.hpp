@@ -3,7 +3,7 @@
 #include "ConstValueErase.hpp"
 #include "ConstValueShrink.hpp"
 #include "Crate.hpp"
-#include "EStructShrink.hpp"
+#include "EStructCheckAndShrink.hpp"
 #include "ImplShrink.hpp"
 #include "LiteralShrink.hpp"
 #include "MethodSheink.hpp"
@@ -42,7 +42,7 @@ class SemanticChecker {
     StructDeriveCheck SDC;
 
     // replace all EStruct's path with string
-    EStructShrink ESS;
+    EStructCheckAndShrink ESCAS;
     // turn all EPath into SemanticPath
     PathShrink PS;
     // link return and func / break,continue and loop,while;

@@ -24,4 +24,5 @@ class TypeCheckAndInfer : public ASTvisitor {
     int visitEPath(ASTEPath *) override;
     int visitEUnit(ASTEUnit *) override;
     int visitEIf(ASTEIf *) override;
+    int visitEStruct(ASTEStruct *) override;
 };

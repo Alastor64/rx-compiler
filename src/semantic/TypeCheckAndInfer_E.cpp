@@ -1,0 +1,192 @@
+#include "Block.hpp"
+#include "Expr.hpp"
+#include "FuncDef.hpp"
+#include "SemanticPath.hpp"
+#include "SemanticTool.hpp"
+#include "SemanticType.hpp"
+#include "TypeCheckAndInfer.hpp"
+#include "myErr.hpp"
+int TypeCheckAndInfer::visitELiteral(ASTELiteral *node) {
+    if (node->semanticType.outter().type == SemanticType::Layer::INT) {
+        if (expect().ifInt()) {
+            node->semanticType = expect();
+        } else {
+            node->semanticType.setType(SemanticType::Layer::I32);
+        }
+    }
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitEBranch(ASTEBranch *node) {
+    node->semanticType.setNever();
+    SemanticType exp;
+    if (node->kind == ASTEBranch::RETURN) {
+        if (!node->bindFunc)
+            throw MyErr("no bindFunc");
+        exp = node->bindFunc->semanticType;
+    } else {
+        if (!node->bindLoop)
+            throw MyErr("no bindLoop");
+        if (node->kind == ASTEBranch::BREAK)
+            exp = node->bindLoop->semanticType;
+        else
+            exp.setUnit();
+    }
+    SemanticType tmp;
+    tmp.setType(SemanticType::Layer::UNIT);
+    if (node->value) {
+        push() = exp;
+        if (node->value->accept(this))
+            return 1;
+        pop();
+        tmp = node->value->semanticType;
+    }
+    if (exp.type != SemanticType::UNDEF)
+        if (!SemanticTool::TypeSatisfy(tmp, exp))
+            return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitEWhile(ASTEWhile *node) {
+    if (node->kind == ASTEWhile::WHILE) {
+        push().setBool();
+        if (node->condition->accept(this))
+            return 1;
+        pop();
+
+        node->semanticType.setUnit();
+        push().setUnit();
+        if (node->block->accept(this))
+            return 1;
+        pop();
+    } else {
+        node->semanticType = expect();
+        push().setUnit();
+        if (node->block->accept(this))
+            return 1;
+        pop();
+
+        if (node->if_diverging) {
+            node->semanticType.setNever();
+        } else {
+            if (expect().type == SemanticType::UNDEF) {
+                for (auto &i : node->bindBreaks) {
+                    if (i->kind == ASTEBranch::BREAK) {
+                        SemanticType actual;
+                        if (i->value)
+                            actual = i->value->semanticType;
+                        else
+                            actual.setUnit();
+                        if (SemanticTool::TypeMerge(actual, node->semanticType))
+                            return 1;
+                    }
+                }
+            }
+        }
+    }
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitEPath(ASTEPath *node) {
+    auto &p = node->semanticPath;
+    auto &t = node->semanticType;
+    if (p.type == SemanticPath::OBJECT) {
+        auto &obj = p.object;
+        switch (obj.type) {
+        case SPObject::CONST:
+            t = obj.con->semanticType;
+            break;
+        case SPObject::LET:
+            t = obj.let->semanticType;
+            break;
+        case SPObject::PARAM:
+            t = obj.param->semanticType;
+            break;
+        case SPObject::SELF:
+            t = obj.self->semanticType;
+            break;
+        default:
+            throw MyErr("unknown obj type");
+        }
+    } else {
+        auto &func = p.func;
+        if (func.type == SPFunc::NORMAL) {
+            t = func.func->semanticType;
+        } else if (func.type == SPFunc::INNER) {
+            auto &inner = func.innerFunc;
+            switch (inner.type) {
+            case SPFInner::NEW:
+            case SPFInner::CLONE:
+                t = inner.holder;
+                break;
+            case SPFInner::G32:
+                t.setType(SemanticType::Layer::I32);
+                break;
+            case SPFInner::P32:
+            case SPFInner::PL32:
+            case SPFInner::PUSH:
+                t.setUnit();
+                break;
+            case SPFInner::IS_EMPTY:
+                t.setBool();
+                break;
+            case SPFInner::REMOVE:
+                t = inner.holder;
+                t.layers.pop_back();
+                break;
+            case SPFInner::LEN:
+                t.setType(SemanticType::Layer::USIZE);
+                break;
+            default:
+                throw MyErr("unknown innerfunc type");
+            }
+        } else
+            throw MyErr("unknown func type");
+    }
+    if (t.type == SemanticType::UNDEF)
+        throw MyErr("EPath semantictype unknown");
+    if (!SemanticTool::TypeSatisfy(t, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitEUnit(ASTEUnit *node) {
+    node->semanticType.setUnit();
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitEIf(ASTEIf *node) {
+    push().setBool();
+    if (node->condition->accept(this))
+        return 1;
+    pop();
+    if (!node->falsestat)
+        push().setUnit();
+    if (node->truestat->accept(this))
+        return 1;
+    if (!node->falsestat)
+        pop();
+    if (node->falsestat && node->falsestat->accept(this))
+        return 1;
+    if (!node->falsestat)
+        node->semanticType.setUnit();
+    else {
+        if (expect().type != SemanticType::UNDEF) {
+            node->semanticType = expect();
+        } else {
+            node->semanticType = node->truestat->semanticType;
+            if (SemanticTool::TypeMerge(node->falsestat->semanticType,
+                                        node->semanticType))
+                return 1;
+        }
+    }
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitEStruct(ASTEStruct *node) {
+    node->semanticType.setStruct(node->_struct);
+    // node->member;
+    // for(auto&i:node->member)
+}

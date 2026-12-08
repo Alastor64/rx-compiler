@@ -77,7 +77,7 @@ class ASTESField : public ASTnode {
 class ASTEStruct : public ASTExpr {
   public:
     ASTEPath *path;
-    string name;
+    ASTStruct *_struct; // not a children ,do not visit/delete it!
     vector<ASTESField *> member;
     ASTEStruct(Span);
     virtual ~ASTEStruct();

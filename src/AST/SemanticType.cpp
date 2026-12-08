@@ -1,6 +1,7 @@
 #include "SemanticType.hpp"
 #include "Crate.hpp"
 #include "Expr.hpp"
+#include "Struct.hpp"
 #include "myErr.hpp"
 SemanticType::Layer::Layer() {
     len = 0;
@@ -78,6 +79,12 @@ void SemanticType::setBool() {
     layers.push_back(Layer(SemanticType::Layer::BOOL));
 }
 void SemanticType::setUnit() { setType(SemanticType::Layer::UNIT); }
+void SemanticType::setStruct(ASTStruct *node) {
+    layers.clear();
+    setNormal();
+    layers.push_back(Layer(SemanticType::Layer::STRUCT));
+    layers.back()._struct = node;
+}
 void SemanticType::setType(int t) {
     layers.clear();
     setNormal();
