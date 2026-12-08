@@ -50,7 +50,8 @@ int TypeCheckAndInfer::visitEArray(ASTEArray *node) {
         tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
         tmp.outter().len = node->elem.size();
     }
-    // tmp.intdefault();
+    if (!SemanticTool::TypeSatisfy(tmp, expect()))
+        return 1;
     return 0;
 }
 int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
@@ -82,7 +83,8 @@ int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
         tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
         tmp.outter().len = node->_len;
     }
-    // tmp.intdefault();
+    if (!SemanticTool::TypeSatisfy(tmp, expect()))
+        return 1;
     return 0;
 }
 int TypeCheckAndInfer::visitLet(ASTLet *node) {
@@ -95,7 +97,6 @@ int TypeCheckAndInfer::visitLet(ASTLet *node) {
         return 1;
     if (node->semanticType.type == SemanticType::Layer::UNDEF)
         node->semanticType = node->expr->semanticType;
-    // node->semanticType.intdefault();
     return 0;
 }
 int TypeCheckAndInfer::visitBlock(ASTBlock *node) {
@@ -200,9 +201,6 @@ int TypeCheckAndInfer::visitEWhile(ASTEWhile *node) {
         if (node->block->accept(this))
             return 1;
         expects.pop_back();
-
-        if (node->condition->semanticType.type == SemanticType::NEVER)
-            node->semanticType.setNever();
     } else {
         node->semanticType = expect();
         expects.push_back(SemanticType::undef());
@@ -229,6 +227,8 @@ int TypeCheckAndInfer::visitEWhile(ASTEWhile *node) {
             }
         }
     }
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
     return 0;
 }
 int TypeCheckAndInfer::visitEPath(ASTEPath *node) {
@@ -313,24 +313,24 @@ int TypeCheckAndInfer::visitEIf(ASTEIf *node) {
     if (node->condition->accept(this))
         return 1;
     pop();
+    if (!node->falsestat)
+        push().setUnit();
     if (node->truestat->accept(this))
         return 1;
+    if (!node->falsestat)
+        pop();
     if (node->falsestat && node->falsestat->accept(this))
         return 1;
-    if (node->if_diverging) {
-        node->semanticType.setNever();
-    } else {
-        if (!node->falsestat)
-            node->semanticType.setUnit();
-        else {
-            if (expect().type != SemanticType::UNDEF) {
-                node->semanticType = expect();
-            } else {
-                node->semanticType = node->truestat->semanticType;
-                if (SemanticTool::TypeMerge(node->falsestat->semanticType,
-                                            node->semanticType))
-                    return 1;
-            }
+    if (!node->falsestat)
+        node->semanticType.setUnit();
+    else {
+        if (expect().type != SemanticType::UNDEF) {
+            node->semanticType = expect();
+        } else {
+            node->semanticType = node->truestat->semanticType;
+            if (SemanticTool::TypeMerge(node->falsestat->semanticType,
+                                        node->semanticType))
+                return 1;
         }
     }
     if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))

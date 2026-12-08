@@ -24,5 +24,4 @@ class TypeCheckAndInfer : public ASTvisitor {
     int visitEPath(ASTEPath *) override;
     int visitEUnit(ASTEUnit *) override;
     int visitEIf(ASTEIf *) override;
-    // int LUB(SemanticType &exp, const vector<SemanticType> &a);
 };
