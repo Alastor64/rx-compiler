@@ -10,6 +10,8 @@ class TypeCheckAndInfer : public ASTvisitor {
     ASTCrate *root;
     vector<SemanticType> expects;
     const SemanticType &expect();
+    SemanticType &push();
+    void pop();
     void reset();
     int visitEArray(ASTEArray *) override;
     int visitERepeat(ASTERepeat *) override;
@@ -20,5 +22,7 @@ class TypeCheckAndInfer : public ASTvisitor {
     int visitEBranch(ASTEBranch *) override;
     int visitEWhile(ASTEWhile *) override;
     int visitEPath(ASTEPath *) override;
+    int visitEUnit(ASTEUnit *) override;
+    int visitEIf(ASTEIf *) override;
     // int LUB(SemanticType &exp, const vector<SemanticType> &a);
 };

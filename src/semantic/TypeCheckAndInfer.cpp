@@ -293,3 +293,47 @@ int TypeCheckAndInfer::visitEPath(ASTEPath *node) {
         return 1;
     return 0;
 }
+int TypeCheckAndInfer::visitEUnit(ASTEUnit *node) {
+    node->semanticType.setUnit();
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
+SemanticType &TypeCheckAndInfer::push() {
+    expects.push_back(SemanticType::undef());
+    return expects.back();
+}
+void TypeCheckAndInfer::pop() {
+    if (expects.empty())
+        throw MyErr("TCAI expects fail");
+    expects.pop_back();
+}
+int TypeCheckAndInfer::visitEIf(ASTEIf *node) {
+    push().setBool();
+    if (node->condition->accept(this))
+        return 1;
+    pop();
+    if (node->truestat->accept(this))
+        return 1;
+    if (node->falsestat && node->falsestat->accept(this))
+        return 1;
+    if (node->if_diverging) {
+        node->semanticType.setNever();
+    } else {
+        if (!node->falsestat)
+            node->semanticType.setUnit();
+        else {
+            if (expect().type != SemanticType::UNDEF) {
+                node->semanticType = expect();
+            } else {
+                node->semanticType = node->truestat->semanticType;
+                if (SemanticTool::TypeMerge(node->falsestat->semanticType,
+                                            node->semanticType))
+                    return 1;
+            }
+        }
+    }
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
