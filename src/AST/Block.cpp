@@ -99,6 +99,8 @@ any MyParserVisitor::visitBlockExpression(
     else if (!res->statement.empty() && !res->statement.back()->if_semi &&
              res->statement.back()->kind == ASTStatement::EXPR) {
         res->tail = res->statement.back()->expr;
+        res->statement.back()->expr = nullptr;
+        delete res->statement.back();
         res->statement.pop_back();
     }
     return ASTtool::pack(res);
