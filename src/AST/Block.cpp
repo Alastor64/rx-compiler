@@ -96,12 +96,10 @@ any MyParserVisitor::visitBlockExpression(
     if (ctx->statementExpression())
         res->tail =
             ASTtool::unpack<ASTExpr>(ctx->statementExpression()->accept(this));
-    else if (!res->statement.empty() && !res->statement.back()->if_semi) {
-        auto &t = res->statement.back();
+    else if (!res->statement.empty() && !res->statement.back()->if_semi &&
+             res->statement.back()->kind == ASTStatement::EXPR) {
+        res->tail = res->statement.back()->expr;
         res->statement.pop_back();
-        if (t->kind != ASTStatement::EXPR)
-            throw MyErr("unknown error in build block AST");
-        res->tail = t->expr;
     }
     return ASTtool::pack(res);
 }
