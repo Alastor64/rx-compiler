@@ -221,8 +221,7 @@ int TypeCheckAndInfer::visitEWhile(ASTEWhile *node) {
                             actual = i->value->semanticType;
                         else
                             actual.setUnit();
-                        if (!SemanticTool::TypeMerge(actual,
-                                                     node->semanticType))
+                        if (SemanticTool::TypeMerge(actual, node->semanticType))
                             return 1;
                     }
                 }

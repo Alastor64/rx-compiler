@@ -7,6 +7,7 @@
 #include "MyParserVisitor.hpp"
 #include "RxParser.h"
 #include "Type.hpp"
+#include "myErr.hpp"
 #include <utility>
 int ASTLet::accept(ASTvisitor *visitor) { return visitor->visitLet(this); }
 int ASTStatement::accept(ASTvisitor *visitor) {
@@ -95,6 +96,13 @@ any MyParserVisitor::visitBlockExpression(
     if (ctx->statementExpression())
         res->tail =
             ASTtool::unpack<ASTExpr>(ctx->statementExpression()->accept(this));
+    else if (!res->statement.empty() && !res->statement.back()->if_semi) {
+        auto &t = res->statement.back();
+        res->statement.pop_back();
+        if (t->kind != ASTStatement::EXPR)
+            throw MyErr("unknown error in build block AST");
+        res->tail = t->expr;
+    }
     return ASTtool::pack(res);
 }
 any MyParserVisitor::visitStatement(RxParser::StatementContext *ctx) {
