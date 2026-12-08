@@ -2,6 +2,7 @@
 #include "Block.hpp"
 #include "Expr.hpp"
 #include "FuncDef.hpp"
+#include "SemanticPath.hpp"
 #include "SemanticTool.hpp"
 #include "SemanticType.hpp"
 #include "myErr.hpp"
@@ -228,5 +229,67 @@ int TypeCheckAndInfer::visitEWhile(ASTEWhile *node) {
             }
         }
     }
+    return 0;
+}
+int TypeCheckAndInfer::visitEPath(ASTEPath *node) {
+    auto &p = node->semanticPath;
+    auto &t = node->semanticType;
+    if (p.type == SemanticPath::OBJECT) {
+        auto &obj = p.object;
+        switch (obj.type) {
+        case SPObject::CONST:
+            t = obj.con->semanticType;
+            break;
+        case SPObject::LET:
+            t = obj.let->semanticType;
+            break;
+        case SPObject::PARAM:
+            t = obj.param->semanticType;
+            break;
+        case SPObject::SELF:
+            t = obj.self->semanticType;
+            break;
+        default:
+            throw MyErr("unknown obj type");
+        }
+    } else {
+        auto &func = p.func;
+        if (func.type == SPFunc::NORMAL) {
+            t = func.func->semanticType;
+        } else if (func.type == SPFunc::INNER) {
+            auto &inner = func.innerFunc;
+            switch (inner.type) {
+            case SPFInner::NEW:
+            case SPFInner::CLONE:
+                t = inner.holder;
+                break;
+            case SPFInner::G32:
+                t.setType(SemanticType::Layer::I32);
+                break;
+            case SPFInner::P32:
+            case SPFInner::PL32:
+            case SPFInner::PUSH:
+                t.setUnit();
+                break;
+            case SPFInner::IS_EMPTY:
+                t.setBool();
+                break;
+            case SPFInner::REMOVE:
+                t = inner.holder;
+                t.layers.pop_back();
+                break;
+            case SPFInner::LEN:
+                t.setType(SemanticType::Layer::USIZE);
+                break;
+            default:
+                throw MyErr("unknown innerfunc type");
+            }
+        } else
+            throw MyErr("unknown func type");
+    }
+    if (t.type == SemanticType::UNDEF)
+        throw MyErr("EPath semantictype unknown");
+    if (!SemanticTool::TypeSatisfy(t, expect()))
+        return 1;
     return 0;
 }
