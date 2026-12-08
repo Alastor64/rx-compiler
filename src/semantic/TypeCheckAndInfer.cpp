@@ -28,23 +28,23 @@ int TypeCheckAndInfer::visitEArray(ASTEArray *node) {
         if (tmp.outter().len != node->elem.size())
             return 1;
         tmp.layers.pop_back();
-        expects.push_back(tmp);
+        push() = tmp;
         for (auto i : node->elem) {
             if (i->accept(this))
                 return 1;
             if (!SemanticTool::TypeSatisfy(i->semanticType, tmp))
                 return 1;
         }
-        expects.pop_back();
+        pop();
     } else {
-        expects.push_back(SemanticType::undef());
+        push();
         for (auto i : node->elem) {
             if (i->accept(this))
                 return 1;
             if (SemanticTool::TypeMerge(i->semanticType, tmp))
                 return 1;
         }
-        expects.pop_back();
+        pop();
     }
     if (tmp.type != SemanticType::NEVER) {
         tmp.layers.push_back(SemanticType::Layer(SemanticType::Layer::ARRAY));
@@ -63,17 +63,17 @@ int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
         if (tmp.outter().len != node->_len)
             return 1;
         tmp.layers.pop_back();
-        expects.push_back(tmp);
+        push() = tmp;
         if (node->elem->accept(this))
             return 1;
-        expects.pop_back();
+        pop();
         if (!SemanticTool::TypeSatisfy(node->elem->semanticType, tmp))
             return 1;
     } else {
-        expects.push_back(SemanticType::undef());
+        push();
         if (node->elem->accept(this))
             return 1;
-        expects.pop_back();
+        pop();
         if (SemanticTool::TypeMerge(node->elem->semanticType, tmp))
             return 1;
     }
@@ -88,10 +88,10 @@ int TypeCheckAndInfer::visitERepeat(ASTERepeat *node) {
     return 0;
 }
 int TypeCheckAndInfer::visitLet(ASTLet *node) {
-    expects.push_back(node->semanticType);
+    push() = node->semanticType;
     if (node->expr->accept(this))
         return 1;
-    expects.pop_back();
+    pop();
     if (!SemanticTool::TypeSatisfy(node->expr->semanticType,
                                    node->semanticType))
         return 1;
@@ -102,14 +102,15 @@ int TypeCheckAndInfer::visitLet(ASTLet *node) {
 int TypeCheckAndInfer::visitBlock(ASTBlock *node) {
     for (auto &i : node->statement) {
         if (i->kind == ASTStatement::EXPR) {
-            expects.push_back(SemanticType::undef());
             if (!i->if_semi)
-                expects.back().setType(SemanticType::Layer::UNIT);
+                push().setType(SemanticType::Layer::UNIT);
+            else
+                push();
         }
         if (i->accept(this))
             return 1;
         if (i->kind == ASTStatement::EXPR) {
-            expects.pop_back();
+            pop();
         }
     }
     if (node->tail) {
@@ -127,10 +128,10 @@ int TypeCheckAndInfer::visitBlock(ASTBlock *node) {
     return 0;
 }
 int TypeCheckAndInfer::visitFuncDef(ASTFuncDef *node) {
-    expects.push_back(node->semanticType);
+    push() = node->semanticType;
     if (node->block->accept(this))
         return 1;
-    expects.pop_back();
+    pop();
     if (!SemanticTool::TypeSatisfy(node->block->semanticType,
                                    node->semanticType))
         return 1;
@@ -175,10 +176,10 @@ int TypeCheckAndInfer::visitEBranch(ASTEBranch *node) {
     SemanticType tmp;
     tmp.setType(SemanticType::Layer::UNIT);
     if (node->value) {
-        expects.push_back(exp);
+        push() = exp;
         if (node->value->accept(this))
             return 1;
-        expects.pop_back();
+        pop();
         tmp = node->value->semanticType;
     }
     if (exp.type != SemanticType::UNDEF)
@@ -188,26 +189,22 @@ int TypeCheckAndInfer::visitEBranch(ASTEBranch *node) {
 }
 int TypeCheckAndInfer::visitEWhile(ASTEWhile *node) {
     if (node->kind == ASTEWhile::WHILE) {
-        expects.push_back(SemanticType::undef());
-        expects.back().setBool();
+        push().setBool();
         if (node->condition->accept(this))
             return 1;
-        expects.pop_back();
+        pop();
 
         node->semanticType.setUnit();
-
-        expects.push_back(SemanticType::undef());
-        expects.back().setUnit();
+        push().setUnit();
         if (node->block->accept(this))
             return 1;
-        expects.pop_back();
+        pop();
     } else {
         node->semanticType = expect();
-        expects.push_back(SemanticType::undef());
-        expects.back().setUnit();
+        push().setUnit();
         if (node->block->accept(this))
             return 1;
-        expects.pop_back();
+        pop();
 
         if (node->if_diverging) {
             node->semanticType.setNever();
