@@ -101,6 +101,8 @@ int TypeCheckAndInfer::visitBlock(ASTBlock *node) {
     for (auto &i : node->statement) {
         if (i->kind == ASTStatement::EXPR) {
             expects.push_back(SemanticType::undef());
+            if (!i->if_semi)
+                expects.back().setType(SemanticType::Layer::UNIT);
         }
         if (i->accept(this))
             return 1;
@@ -151,5 +153,81 @@ int TypeCheckAndInfer::visitELiteral(ASTELiteral *node) {
     }
     if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
         return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitEBranch(ASTEBranch *node) {
+    node->semanticType.setNever();
+    SemanticType exp;
+    if (node->kind == ASTEBranch::RETURN) {
+        if (!node->bindFunc)
+            throw MyErr("no bindFunc");
+        exp = node->bindFunc->semanticType;
+    } else {
+        if (!node->bindLoop)
+            throw MyErr("no bindLoop");
+        if (node->kind == ASTEBranch::BREAK)
+            exp = node->bindLoop->semanticType;
+        else
+            exp.setUnit();
+    }
+    SemanticType tmp;
+    tmp.setType(SemanticType::Layer::UNIT);
+    if (node->value) {
+        expects.push_back(exp);
+        if (node->value->accept(this))
+            return 1;
+        expects.pop_back();
+        tmp = node->value->semanticType;
+    }
+    if (exp.type != SemanticType::UNDEF)
+        if (!SemanticTool::TypeSatisfy(tmp, exp))
+            return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitEWhile(ASTEWhile *node) {
+    if (node->kind == ASTEWhile::WHILE) {
+        expects.push_back(SemanticType::undef());
+        expects.back().setBool();
+        if (node->condition->accept(this))
+            return 1;
+        expects.pop_back();
+
+        node->semanticType.setUnit();
+
+        expects.push_back(SemanticType::undef());
+        expects.back().setUnit();
+        if (node->block->accept(this))
+            return 1;
+        expects.pop_back();
+
+        if (node->condition->semanticType.type == SemanticType::NEVER)
+            node->semanticType.setNever();
+    } else {
+        node->semanticType = expect();
+        expects.push_back(SemanticType::undef());
+        expects.back().setUnit();
+        if (node->block->accept(this))
+            return 1;
+        expects.pop_back();
+
+        if (node->if_diverging) {
+            node->semanticType.setNever();
+        } else {
+            if (expect().type == SemanticType::UNDEF) {
+                for (auto &i : node->bindBreaks) {
+                    if (i->kind == ASTEBranch::BREAK) {
+                        SemanticType actual;
+                        if (i->value)
+                            actual = i->value->semanticType;
+                        else
+                            actual.setUnit();
+                        if (!SemanticTool::TypeMerge(actual,
+                                                     node->semanticType))
+                            return 1;
+                    }
+                }
+            }
+        }
+    }
     return 0;
 }

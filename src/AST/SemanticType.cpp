@@ -77,6 +77,7 @@ void SemanticType::setBool() {
     setNormal();
     layers.push_back(Layer(SemanticType::Layer::BOOL));
 }
+void SemanticType::setUnit() { setType(SemanticType::Layer::UNIT); }
 void SemanticType::setType(int t) {
     layers.clear();
     setNormal();

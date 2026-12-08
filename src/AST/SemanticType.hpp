@@ -59,6 +59,7 @@ class SemanticType {
     bool copyable();
     bool copyable(int li, int ri);
     void setBool();
+    void setUnit();
     void setInt();
     void setType(int t);
     int setType(string, ASTCrate *);
