@@ -200,4 +200,19 @@ int TypeCheckAndInfer::visitOAssign(ASTOAssign *node) {
         return 1;
     return 0;
 }
-int TypeCheckAndInfer::visitOCast(ASTOCast *node) {}
+int TypeCheckAndInfer::visitOCast(ASTOCast *node) {
+    push();
+    if (node->value->accept(this)) {
+        return 1;
+    }
+    pop();
+    auto &t = node->semanticType;
+    if (!t.ifInt())
+        return 1;
+    auto &vt = node->value->semanticType;
+    if (!vt.ifInt() && !vt.ifBool())
+        return 1;
+    if (!SemanticTool::TypeSatisfy(t, expect()))
+        return 1;
+    return 0;
+}
