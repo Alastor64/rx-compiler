@@ -216,3 +216,43 @@ int TypeCheckAndInfer::visitOCast(ASTOCast *node) {
         return 1;
     return 0;
 }
+int TypeCheckAndInfer::visitOUnary(ASTOUnary *node) {
+    push();
+    if (node->inner->accept(this))
+        return 1;
+    pop();
+    auto &op = node->op;
+    auto it = node->inner->semanticType;
+    auto &t = node->semanticType;
+    if (it.type != SemanticType::NORMAL)
+        return 1;
+    if (op == "-" || op == "!")
+        if (oneANDErase(it))
+            return 1;
+    if (op == "-") {
+        if (!it.ifInt())
+            return 1;
+        if (it.outter().unsign())
+            return 1;
+        t = it;
+    }
+    if (op == "!") {
+        if (!it.ifInt() && !it.ifBool())
+            return 1;
+        t = it;
+    }
+    if (op == "*") {
+        if (it.outter().ref.empty())
+            return 1;
+        it.outter().ref.pop_back();
+        t = it;
+    }
+    if (op == "&") {
+        t = it;
+        t.outter().ref.push_back(node->if_mut ? SemanticType::Layer::ANDMUT
+                                              : SemanticType::Layer::AND);
+    }
+    if (!SemanticTool::TypeSatisfy(t, expect()))
+        return 1;
+    return 0;
+}
