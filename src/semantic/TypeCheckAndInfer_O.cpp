@@ -1,15 +1,13 @@
 #include "Block.hpp"
 #include "Expr.hpp"
 #include "FuncDef.hpp"
+#include "MyDef.hpp"
 #include "SemanticPath.hpp"
 #include "SemanticTool.hpp"
 #include "SemanticType.hpp"
 #include "TypeCheckAndInfer.hpp"
 #include "TypeShrink.hpp"
 #include "myErr.hpp"
-#include <iterator>
-#include <string>
-#include <vector>
 int TypeCheckAndInfer::weakInt(const SemanticType &actual) {
     return weakBasic(actual, SemanticType::Layer::INT);
 }
@@ -253,6 +251,24 @@ int TypeCheckAndInfer::visitOUnary(ASTOUnary *node) {
                                               : SemanticType::Layer::AND);
     }
     if (!SemanticTool::TypeSatisfy(t, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitOField(ASTOField *node) {
+    push();
+    if (node->owner->accept(this))
+        return 1;
+    pop();
+    auto ot = node->owner->semanticType;
+    if (ot.type != SemanticType::NORMAL)
+        return 1;
+    if (ot.outter().type != SemanticType::Layer::STRUCT)
+        return 1;
+    auto s = ot.outter()._struct;
+    if (!mapHave(s->_fields, node->id))
+        return 1;
+    node->semanticType = s->_fields[node->id]->semanticType;
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
         return 1;
     return 0;
 }
