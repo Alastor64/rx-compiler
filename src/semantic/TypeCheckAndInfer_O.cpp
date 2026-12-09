@@ -135,5 +135,7 @@ int TypeCheckAndInfer::visitOBinary(ASTOBinary *node) {
             t.setBool();
         }
     }
+    if (!SemanticTool::TypeSatisfy(t, expect()))
+        return 1;
     return 0;
 }
