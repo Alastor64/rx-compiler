@@ -3,6 +3,7 @@
 #include "Crate.hpp"
 #include "Expr.hpp"
 #include "SemanticType.hpp"
+#include <type_traits>
 #include <vector>
 // incomplete
 class TypeCheckAndInfer : public ASTvisitor {
@@ -26,6 +27,11 @@ class TypeCheckAndInfer : public ASTvisitor {
     int visitEIf(ASTEIf *) override;
     int visitEStruct(ASTEStruct *) override;
     int visitOBinary(ASTOBinary *) override;
+    int visitOShift(ASTOShift *) override;
+    int visitOAssign(ASTOAssign *) override;
+    int binaryCheck(const string &op, SemanticType lt, SemanticType rt,
+                    SemanticType &t, bool ifAssign);
+    int visitOCast(ASTOCast *) override;
     int weakInt(const SemanticType &actual);
     int weakBool(const SemanticType &actual);
     int weakBasic(const SemanticType &actual, int type);

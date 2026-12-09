@@ -5,6 +5,7 @@
 #include "SemanticTool.hpp"
 #include "SemanticType.hpp"
 #include "TypeCheckAndInfer.hpp"
+#include "TypeShrink.hpp"
 #include "myErr.hpp"
 #include <iterator>
 #include <string>
@@ -44,26 +45,22 @@ int TypeCheckAndInfer::oneANDErase(SemanticType &t) {
     t.outter().ref.pop_back();
     return 0;
 }
-int TypeCheckAndInfer::visitOBinary(ASTOBinary *node) {
-    static const vector<string> Erase = {"+", "-", "*", "/",
-                                         "%", "&", "|", "^"},
+
+int TypeCheckAndInfer::binaryCheck(const string &op, SemanticType lt,
+                                   SemanticType rt, SemanticType &t,
+                                   bool ifAssign = 0) {
+    static const vector<string> Erase = {"+", "-", "*", "/",  "%",
+                                         "&", "|", "^", "<<", ">>"},
                                 op1 = {"+", "-", "*", "/", "%"},
                                 op2 = {"&", "|", "^"}, op3 = {"&&", "||"},
                                 op4 = {"==", "!="},
-                                op5 = {"<", ">", "<=", ">="};
-    auto &op = node->op;
-    auto &left = node->left;
-    auto &right = node->right;
-    auto &t = node->semanticType;
-    push();
-    if (left->accept(this) || right->accept(this))
-        return 1;
-    pop();
-    auto lt = left->semanticType, rt = right->semanticType;
-
+                                op5 = {"<", ">", "<=", ">="},
+                                op6 = {"<<", ">>"};
     for (auto &i : Erase) {
         if (op == i) {
-            if (oneANDErase(lt) || oneANDErase(rt))
+            if (!ifAssign && oneANDErase(lt))
+                return 1;
+            if (oneANDErase(rt))
                 return 1;
         }
     }
@@ -135,7 +132,72 @@ int TypeCheckAndInfer::visitOBinary(ASTOBinary *node) {
             t.setBool();
         }
     }
+    for (auto &i : op6) {
+        if (op == i) {
+            if (!lt.ifInt() || !rt.ifInt())
+                return 1;
+            t = lt;
+        }
+    }
+    return 0;
+}
+int TypeCheckAndInfer::visitOBinary(ASTOBinary *node) {
+    auto &op = node->op;
+    auto &left = node->left;
+    auto &right = node->right;
+    auto &t = node->semanticType;
+    push();
+    if (left->accept(this) || right->accept(this))
+        return 1;
+    pop();
+    if (binaryCheck(op, left->semanticType, right->semanticType, t))
+        return 1;
     if (!SemanticTool::TypeSatisfy(t, expect()))
         return 1;
     return 0;
 }
+int TypeCheckAndInfer::visitOShift(ASTOShift *node) {
+    auto &left = node->base;
+    auto &op = node->op;
+    auto &right = node->expo;
+    auto &t = node->semanticType;
+    push();
+    if (left->accept(this) || right->accept(this))
+        return 1;
+    pop();
+    if (binaryCheck(op, left->semanticType, right->semanticType, t))
+        return 1;
+    if (!SemanticTool::TypeSatisfy(t, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitOAssign(ASTOAssign *node) {
+    auto &op = node->op;
+    auto &left = node->place;
+    auto &right = node->value;
+    auto &t = node->semanticType;
+    push();
+    if (left->accept(this))
+        return 1;
+    pop();
+    auto lt = left->semanticType;
+    if (op == "=") {
+        push() = lt;
+        if (right->accept(this))
+            return 1;
+        pop();
+    } else {
+        push();
+        if (right->accept(this))
+            return 1;
+        pop();
+        if (binaryCheck(op.substr(0, op.length() - 1), left->semanticType,
+                        right->semanticType, t, 1))
+            return 1;
+    }
+    t.setUnit();
+    if (!SemanticTool::TypeSatisfy(t, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitOCast(ASTOCast *node) {}
