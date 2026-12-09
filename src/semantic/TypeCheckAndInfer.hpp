@@ -26,4 +26,8 @@ class TypeCheckAndInfer : public ASTvisitor {
     int visitEIf(ASTEIf *) override;
     int visitEStruct(ASTEStruct *) override;
     int visitOBinary(ASTOBinary *) override;
+    int weakInt(const SemanticType &actual);
+    int weakBool(const SemanticType &actual);
+    int weakBasic(const SemanticType &actual, int type);
+    int oneANDErase(SemanticType &t);
 };

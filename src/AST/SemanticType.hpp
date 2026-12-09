@@ -58,6 +58,10 @@ class SemanticType {
     bool cloneable(int li, int ri);
     bool copyable();
     bool copyable(int li, int ri);
+    bool partialEqable();
+    bool partialEqable(int li);
+    bool eqable();
+    bool eqable(int li);
     void setBool();
     void setUnit();
     void setInt();
@@ -73,6 +77,7 @@ class SemanticType {
     bool ifStruct() const;
     bool ifArray() const;
     bool ifInt() const;
+    bool ifBool() const;
     bool operator==(const SemanticType &) const;
     bool operator!=(const SemanticType &) const;
     static const SemanticType &undef();

@@ -6,4 +6,134 @@
 #include "SemanticType.hpp"
 #include "TypeCheckAndInfer.hpp"
 #include "myErr.hpp"
-int TypeCheckAndInfer::visitOBinary(ASTOBinary *node) {}
+#include <iterator>
+#include <string>
+#include <vector>
+int TypeCheckAndInfer::weakInt(const SemanticType &actual) {
+    return weakBasic(actual, SemanticType::Layer::INT);
+}
+int TypeCheckAndInfer::weakBool(const SemanticType &actual) {
+    return weakBasic(actual, SemanticType::Layer::BOOL);
+}
+int TypeCheckAndInfer::weakBasic(const SemanticType &actual, int type) {
+    if (actual.type != SemanticType::NORMAL)
+        return 0;
+    auto &l = actual.layers;
+    if (l.size() != 1)
+        return 0;
+    auto &L = l.front();
+    if (!L.ref.empty()) {
+        if (L.ref.size() > 1)
+            return 0;
+        if (L.ref.front() != SemanticType::Layer::AND)
+            return 0;
+    }
+    if (type == SemanticType::Layer::INT) {
+        return L.ifint();
+    } else {
+        return L.type == type;
+    }
+}
+int TypeCheckAndInfer::oneANDErase(SemanticType &t) {
+    if (t.type != SemanticType::NORMAL)
+        return 1;
+    if (t.outter().ref.empty())
+        return 0;
+    if (t.outter().ref.back() != SemanticType::Layer::AND)
+        return 1;
+    t.outter().ref.pop_back();
+    return 0;
+}
+int TypeCheckAndInfer::visitOBinary(ASTOBinary *node) {
+    static const vector<string> Erase = {"+", "-", "*", "/",
+                                         "%", "&", "|", "^"},
+                                op1 = {"+", "-", "*", "/", "%"},
+                                op2 = {"&", "|", "^"}, op3 = {"&&", "||"},
+                                op4 = {"==", "!="},
+                                op5 = {"<", ">", "<=", ">="};
+    auto &op = node->op;
+    auto &left = node->left;
+    auto &right = node->right;
+    auto &t = node->semanticType;
+    push();
+    if (left->accept(this) || right->accept(this))
+        return 1;
+    pop();
+    auto lt = left->semanticType, rt = right->semanticType;
+
+    for (auto &i : Erase) {
+        if (op == i) {
+            if (oneANDErase(lt) || oneANDErase(rt))
+                return 1;
+        }
+    }
+    for (auto &i : op1) {
+        if (op == i) {
+            if (!lt.ifInt() || !rt.ifInt())
+                return 1;
+            if (lt != rt)
+                return 1;
+            t = lt;
+        }
+    }
+    for (auto &i : op2) {
+        if (op == i) {
+            if (!(lt.ifInt() || lt.ifBool()) || !(rt.ifInt() || rt.ifBool()))
+                return 1;
+            if (lt != rt)
+                return 1;
+            t = lt;
+        }
+    }
+    for (auto &i : op3) {
+        if (op == i) {
+            if (!lt.ifBool() || !rt.ifBool())
+                return 1;
+            t.setBool();
+        }
+    }
+    for (auto &i : op4) {
+        if (op == i) {
+            if (lt.type != SemanticType::NORMAL ||
+                rt.type != SemanticType::NORMAL)
+                return 1;
+            if (!lt.partialEqable() || !rt.partialEqable())
+                return 1;
+            if (lt != rt)
+                return 1;
+            t.setBool();
+        }
+    }
+    for (auto &i : op5) {
+        if (op == i) {
+            if (lt.type != SemanticType::NORMAL ||
+                rt.type != SemanticType::NORMAL)
+                return 1;
+            auto &lr = lt.outter().ref, &rr = rt.outter().ref;
+            bool first = 1;
+            while (!lr.empty() && !rr.empty()) {
+                if (lr.back() == SemanticType::Layer::BOX ||
+                    rr.back() == SemanticType::Layer::BOX)
+                    return 1;
+                if (lr.back() != rr.back()) {
+                    if (!first)
+                        return 1;
+                    if (lr.back() == SemanticType::Layer::ANDMUT &&
+                        rr.back() == SemanticType::Layer::AND)
+                        return 1;
+                }
+                lr.pop_back();
+                rr.pop_back();
+                first = 0;
+            }
+            if (!lr.empty() || !rr.empty())
+                return 1;
+            if (!(lt.ifInt() || lt.ifBool()) || !(rt.ifInt() || rt.ifBool()))
+                return 1;
+            if (lt != rt)
+                return 1;
+            t.setBool();
+        }
+    }
+    return 0;
+}

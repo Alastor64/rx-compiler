@@ -122,6 +122,10 @@ bool SemanticType::ifInt() const {
     return type == NORMAL && layers.size() == 1 && layers.front().ref.empty() &&
            layers.front().ifint();
 }
+bool SemanticType::ifBool() const {
+    return type == NORMAL && layers.size() == 1 && layers.front().ref.empty() &&
+           layers.front().type == SemanticType::Layer::BOOL;
+}
 bool SemanticType::ifArray() const {
     return type == NORMAL && !layers.empty() && outter().ref.empty() &&
            outter().type == SemanticType::Layer::ARRAY;
@@ -160,6 +164,50 @@ bool SemanticType::cloneable(int li, int ri) {
             return cloneable(li, ri - 1);
         throw MyErr("unknown ref type");
     }
+}
+bool SemanticType::partialEqable() {
+    if (type != NORMAL)
+        throw MyErr("illegal use of PartialEqable");
+    return partialEqable(int(layers.size()) - 1);
+}
+bool SemanticType::partialEqable(int li) {
+    if (li < 0)
+        throw MyErr("can not decide PartialEqable");
+    auto &L = layers.at(li);
+    if (L.type == SemanticType::Layer::STRUCT)
+        return L._struct->derive.partial_eq();
+    if (L.type == SemanticType::Layer::INT)
+        throw MyErr("invalid use of PartialEqable");
+    if (L.type == SemanticType::Layer::UNIT)
+        return 0;
+    if (L.ifint() || L.type == SemanticType::Layer::BOOL)
+        return 1;
+    if (L.type == SemanticType::Layer::VEC ||
+        L.type == SemanticType::Layer::ARRAY)
+        return partialEqable(li - 1);
+    throw MyErr("unknown layer type");
+}
+bool SemanticType::eqable() {
+    if (type != NORMAL)
+        throw MyErr("illegal use of eqable");
+    return eqable(int(layers.size()) - 1);
+}
+bool SemanticType::eqable(int li) {
+    if (li < 0)
+        throw MyErr("can not decide eqable");
+    auto &L = layers.at(li);
+    if (L.type == SemanticType::Layer::STRUCT)
+        return L._struct->derive.eq();
+    if (L.type == SemanticType::Layer::INT)
+        throw MyErr("invalid use of eqable");
+    if (L.type == SemanticType::Layer::UNIT)
+        return 0;
+    if (L.ifint() || L.type == SemanticType::Layer::BOOL)
+        return 1;
+    if (L.type == SemanticType::Layer::VEC ||
+        L.type == SemanticType::Layer::ARRAY)
+        return eqable(li - 1);
+    throw MyErr("unknown layer type");
 }
 bool SemanticType::copyable() {
     if (type != NORMAL)

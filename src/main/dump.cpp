@@ -45,7 +45,7 @@ int main(int argc, char **args) {
             return 1;
         }
     }
-    // for (auto &i : lexer.getAllTokens()) {
+    // for (auto &i : t.getTokens()) {
     //     cout << i->getType() << ":" << i->getText() << ";" << endl;
     // }
     RxParser parser(&t);

@@ -27,5 +27,19 @@ int StructDeriveCheck::visitStruct(ASTStruct *node) {
                 return 1;
         }
     }
+    if (d.partial_eq()) {
+        for (auto &i : node->_fields) {
+            if (!i.second->semanticType.partialEqable())
+                return 1;
+        }
+    }
+    if (d.eq()) {
+        if (!d.partial_eq())
+            return 1;
+        for (auto &i : node->_fields) {
+            if (!i.second->semanticType.eqable())
+                return 1;
+        }
+    }
     return 0;
 }
