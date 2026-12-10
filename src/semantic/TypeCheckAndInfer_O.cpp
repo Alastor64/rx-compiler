@@ -357,3 +357,26 @@ int TypeCheckAndInfer::visitOCall(ASTOCall *node) {
         return 1;
     return 0;
 }
+int TypeCheckAndInfer::visitOIndex(ASTOIndex *node) {
+    push();
+    if (node->array->accept(this))
+        return 1;
+    pop();
+    SemanticType t = node->array->semanticType;
+    if (t.type != SemanticType::NORMAL)
+        return 1;
+    while (!t.outter().ref.empty())
+        t.outter().ref.pop_back();
+    if (t.ifArray() || t.outter().type == SemanticType::Layer::VEC) {
+        t.layers.pop_back();
+        node->semanticType = t;
+        push().setType(SemanticType::Layer::USIZE);
+        if (node->index->accept(this))
+            return 1;
+        pop();
+    } else
+        return 1;
+    if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
