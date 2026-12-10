@@ -12,6 +12,7 @@ class ASTFuncDef : public ASTnode {
     ASTSelfParam *self;
     vector<ASTParam *> params;
     map<string, ASTParam *> _params;
+    vector<string> paramsName;
     ASTType *ret;
     ASTBlock *block;
     vector<ASTEBranch *> bindReturns; // not a children ,do not visit/delete it!

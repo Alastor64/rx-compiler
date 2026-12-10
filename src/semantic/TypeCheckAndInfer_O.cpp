@@ -8,6 +8,7 @@
 #include "TypeCheckAndInfer.hpp"
 #include "TypeShrink.hpp"
 #include "myErr.hpp"
+#include <vector>
 int TypeCheckAndInfer::weakInt(const SemanticType &actual) {
     return weakBasic(actual, SemanticType::Layer::INT);
 }
@@ -245,7 +246,7 @@ int TypeCheckAndInfer::visitOUnary(ASTOUnary *node) {
         it.outter().ref.pop_back();
         t = it;
     }
-    if (op == "&") {
+    if (op == "&" || op == "&mut") {
         t = it;
         t.outter().ref.push_back(node->if_mut ? SemanticType::Layer::ANDMUT
                                               : SemanticType::Layer::AND);
@@ -269,6 +270,90 @@ int TypeCheckAndInfer::visitOField(ASTOField *node) {
         return 1;
     node->semanticType = s->_fields[node->id]->semanticType;
     if (!SemanticTool::TypeSatisfy(node->semanticType, expect()))
+        return 1;
+    return 0;
+}
+int TypeCheckAndInfer::visitOCall(ASTOCall *node) {
+    auto &p = node->_func->semanticPath;
+    if (p.type != SemanticPath::FUNC)
+        return 1;
+    auto &t = node->semanticType;
+    auto &func = p.func;
+    vector<SemanticType> argt;
+    if (func.type == SPFunc::NORMAL) {
+        t = func.func->semanticType;
+        if (func.func->self)
+            argt.push_back(func.func->self->semanticType);
+        for (auto &i : func.func->paramsName) {
+            argt.push_back(func.func->_params[i]->semanticType);
+        }
+    } else if (func.type == SPFunc::INNER) {
+        auto &pt = func.innerFunc.holder;
+        auto apt = pt, ampt = pt;
+        if (!pt.layers.empty()) {
+            apt.outter().ref.push_back(SemanticType::Layer::AND);
+            ampt.outter().ref.push_back(SemanticType::Layer::ANDMUT);
+        }
+        auto &inner = func.innerFunc;
+        switch (inner.type) {
+        case SPFInner::NEW:
+            if (!pt.outter().ref.empty() &&
+                pt.outter().ref.back() == SemanticType::Layer::BOX) {
+                argt.push_back(pt);
+                argt.back().outter().ref.pop_back();
+            }
+            t = inner.holder;
+            break;
+        case SPFInner::CLONE:
+            t = inner.holder;
+            argt.push_back(apt);
+            break;
+        case SPFInner::G32:
+            t.setType(SemanticType::Layer::I32);
+            break;
+        case SPFInner::P32:
+        case SPFInner::PL32:
+            t.setUnit();
+            argt.push_back(SemanticType::undef());
+            argt.back().setType(SemanticType::Layer::I32);
+            break;
+        case SPFInner::PUSH:
+            t.setUnit();
+            argt.push_back(ampt);
+            argt.push_back(pt);
+            argt.back().layers.pop_back();
+            break;
+        case SPFInner::IS_EMPTY:
+            t.setBool();
+            argt.push_back(apt);
+            break;
+        case SPFInner::REMOVE:
+            t = inner.holder;
+            t.layers.pop_back();
+            argt.push_back(ampt);
+            argt.push_back(SemanticType::undef());
+            argt.back().setType(SemanticType::Layer::USIZE);
+            break;
+        case SPFInner::LEN:
+            t.setType(SemanticType::Layer::USIZE);
+            argt.push_back(apt);
+            break;
+        default:
+            throw MyErr("unknown innerfunc type");
+        }
+    } else
+        throw MyErr("unknown func type");
+    if (t.type == SemanticType::UNDEF)
+        throw MyErr("OCall semantictype unknown");
+    if (argt.size() != node->args.size())
+        return 1;
+    for (int i = 0; i < argt.size(); i++) {
+        push() = argt.at(i);
+        if (node->args.at(i)->accept(this))
+            return 1;
+        pop();
+    }
+    if (!SemanticTool::TypeSatisfy(t, expect()))
         return 1;
     return 0;
 }

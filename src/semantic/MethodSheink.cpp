@@ -10,3 +10,12 @@ int MethodShrink::visitOMethod(ASTOMethod *node) {
     } else
         return 1;
 }
+int MethodShrink::visitOCall(ASTOCall *node) {
+    if (node->func) {
+        if ((node->_func = dynamic_cast<ASTEPath *>(node->func))) {
+            node->func = nullptr;
+        } else
+            return 1;
+    }
+    return node->visitChildren(this);
+}

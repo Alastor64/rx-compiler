@@ -170,6 +170,7 @@ class ASTOUnary : public ASTEOperator {
 class ASTOCall : public ASTEOperator {
   public:
     ASTExpr *func;
+    ASTEPath *_func;
     vector<ASTExpr *> args;
     ASTOCall(Span);
     virtual ~ASTOCall();

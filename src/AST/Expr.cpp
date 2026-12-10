@@ -127,10 +127,15 @@ ASTOField::~ASTOField() {
     delete owner;
     owner = nullptr;
 }
-ASTOCall::ASTOCall(Span p) : ASTEOperator(p) { func = nullptr; }
+ASTOCall::ASTOCall(Span p) : ASTEOperator(p) {
+    func = nullptr;
+    _func = nullptr;
+}
 ASTOCall::~ASTOCall() {
     delete func;
     func = nullptr;
+    delete _func;
+    _func = nullptr;
     for (auto &i : args) {
         delete i;
         i = nullptr;
@@ -313,6 +318,7 @@ int ASTOUnary::visitChildren(ASTvisitor *visitor) {
 
 int ASTOCall::visitChildren(ASTvisitor *visitor) {
     return ChildrenTool::visitChild(func, visitor) ||
+           ChildrenTool::visitChild(_func, visitor) ||
            ChildrenTool::visitList(args, visitor);
 }
 

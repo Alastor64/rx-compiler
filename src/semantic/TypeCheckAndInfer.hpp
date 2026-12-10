@@ -34,6 +34,8 @@ class TypeCheckAndInfer : public ASTvisitor {
     int visitOCast(ASTOCast *) override;
     int visitOUnary(ASTOUnary *) override;
     int visitOField(ASTOField *) override;
+    int visitOCall(ASTOCall *) override;
+    int visitOIndex(ASTOIndex *) override;
     int weakInt(const SemanticType &actual);
     int weakBool(const SemanticType &actual);
     int weakBasic(const SemanticType &actual, int type);

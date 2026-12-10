@@ -110,6 +110,7 @@ int TypeCheckAndInfer::visitEPath(ASTEPath *node) {
             throw MyErr("unknown obj type");
         }
     } else {
+        return 1;
         auto &func = p.func;
         if (func.type == SPFunc::NORMAL) {
             t = func.func->semanticType;

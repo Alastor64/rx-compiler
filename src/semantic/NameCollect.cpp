@@ -58,6 +58,9 @@ int NameCollect::visitStruct(ASTStruct *node) {
     return 0;
 }
 int NameCollect::visitFuncDef(ASTFuncDef *node) {
+    node->paramsName.clear();
+    for (auto &i : node->params)
+        node->paramsName.push_back(i->name);
     tmp.clear();
     if (collect(tmp, node->params, node->_params))
         return 1;
