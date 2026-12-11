@@ -65,6 +65,8 @@ int SemanticPath::setFunc(ASTFuncDef *node) {
 int SPFunc::setFunc(ASTFuncDef *node) {
     type = NORMAL;
     func = node;
+    innerFunc.type = SPFInner::UNDEF;
+    innerFunc.holder.clear();
     return 0;
 }
 int SemanticPath::setAST(ASTnode *node) {
@@ -147,5 +149,75 @@ int SPFunc::setInner(const SemanticType &t, const string &name) {
         it = SPFInner::REMOVE;
     else
         return 1;
+    return 0;
+}
+int SPFunc::getRetAndArgs(SemanticType &t, vector<SemanticType> &argt,
+                          SemanticType &self) {
+    self.clear();
+    argt.clear();
+    t.clear();
+    if (type == SPFunc::NORMAL) {
+        t = func->semanticType;
+        if (func->self)
+            self = func->self->semanticType;
+        for (auto &i : func->paramsName) {
+            argt.push_back(func->_params[i]->semanticType);
+        }
+    } else if (type == SPFunc::INNER) {
+        auto &pt = innerFunc.holder;
+        auto apt = pt, ampt = pt;
+        if (!pt.layers.empty()) {
+            apt.outter().ref.push_back(SemanticType::Layer::AND);
+            ampt.outter().ref.push_back(SemanticType::Layer::ANDMUT);
+        }
+        auto &inner = innerFunc;
+        switch (inner.type) {
+        case SPFInner::NEW:
+            if (!pt.outter().ref.empty() &&
+                pt.outter().ref.back() == SemanticType::Layer::BOX) {
+                argt.push_back(pt);
+                argt.back().outter().ref.pop_back();
+            }
+            t = inner.holder;
+            break;
+        case SPFInner::CLONE:
+            t = inner.holder;
+            self = apt;
+            break;
+        case SPFInner::G32:
+            t.setType(SemanticType::Layer::I32);
+            break;
+        case SPFInner::P32:
+        case SPFInner::PL32:
+            t.setUnit();
+            argt.push_back(SemanticType::undef());
+            argt.back().setType(SemanticType::Layer::I32);
+            break;
+        case SPFInner::PUSH:
+            t.setUnit();
+            self = ampt;
+            argt.push_back(pt);
+            argt.back().layers.pop_back();
+            break;
+        case SPFInner::IS_EMPTY:
+            t.setBool();
+            self = apt;
+            break;
+        case SPFInner::REMOVE:
+            t = inner.holder;
+            t.layers.pop_back();
+            self = ampt;
+            argt.push_back(SemanticType::undef());
+            argt.back().setType(SemanticType::Layer::USIZE);
+            break;
+        case SPFInner::LEN:
+            t.setType(SemanticType::Layer::USIZE);
+            self = apt;
+            break;
+        default:
+            throw MyErr("unknown innerfunc type");
+        }
+    } else
+        throw MyErr("unknown func type");
     return 0;
 }

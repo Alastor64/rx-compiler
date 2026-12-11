@@ -1,6 +1,7 @@
 #pragma once
 #include "MyClasses.hpp"
 #include "SemanticType.hpp"
+#include <vector>
 class SPFInner {
   public:
     enum {
@@ -32,6 +33,8 @@ class SPFunc {
     int setFunc(ASTFuncDef *node);
     int setInner(const string &name);
     int setInner(const SemanticType &t, const string &name);
+    int getRetAndArgs(SemanticType &ret, vector<SemanticType> &args,
+                      SemanticType &self);
     SPFunc();
 };
 class SPObject {

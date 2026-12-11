@@ -204,6 +204,7 @@ class ASTOMethod : public ASTEOperator {
     ASTPathSeg *func;
     string id;
     vector<ASTExpr *> args;
+    SPFunc _func;
     ASTOMethod(Span);
     virtual ~ASTOMethod();
     virtual int accept(ASTvisitor *visitor) override;
