@@ -308,79 +308,100 @@ int TypeCheckAndInfer::visitOMethod(ASTOMethod *node) {
     auto ot = node->owner->semanticType;
     if (ot.type != SemanticType::NORMAL)
         return 1;
-    auto &otf = ot.outter().ref;
     auto &t = node->semanticType;
     auto &name = node->id;
     SemanticType ft;
+    auto &func = node->_func;
     ft.clear();
-    do {
-        if (ot.ifStruct()) {
-            auto ptr = ot.outter()._struct;
-            if (mapHave(ptr->_methods, name)) {
-                node->_func.setFunc(ptr->_methods[name]);
-                ft = ot;
-                break;
-            }
-        }
-        // if (name == CLONE && !ot.outter().ref.empty() &&
-        //     ot.outter().ref.back() == SemanticType::Layer::AND) {
-        //     auto tmpt = ot;
-        //     tmpt.outter().ref.pop_back();
-        //     if (!node->_func.setInner(tmpt, name)) {
-        //         ft = tmpt;
-        //         break;
-        //     }
-        // }
-        if (!node->_func.setInner(ot, name)) {
-            ft = ot;
-            break;
-        }
-    } while (!otf.empty() && (otf.pop_back(), 1));
-    if (ft.empty())
-        return 1;
-    if (node->_func.type == SPFunc::INNER && name == CLONE) {
-        auto tmpt = ft;
-        if (!tmpt.outter().ref.empty() &&
-            tmpt.outter().ref.back() == SemanticType::Layer::AND) {
-            tmpt.outter().ref.pop_back();
-            int flag = 1;
-            if (tmpt.ifStruct()) {
-                if (mapHave(tmpt.outter()._struct->_methods, name)) {
-                    auto F__K = tmpt.outter()._struct->_methods[name];
-                    if (F__K->self && F__K->self->semanticType == ft) {
-                        node->_func.setFunc(F__K);
+    auto &otf = ot.outter().ref;
+    SemanticType tmpt;
+    // deal with all inner clone
+    int flag = 1;
+    if (name == CLONE) {
+        while (1) {
+            if (!otf.empty()) {
+                int R = otf.back();
+                tmpt = ot;
+                tmpt.outter().ref.pop_back();
+                if (tmpt.ifStruct()) {
+                    auto F = tmpt.outter()._struct;
+                    if (mapHave(F->_methods, name)) {
+                        auto &M = F->_methods[name];
+                        if (M->self && M->self->semanticType == ot) {
+                            break;
+                        }
+                    }
+                }
+                if (R == SemanticType::Layer::AND) {
+                    if (tmpt.cloneable()) {
+                        t = ft = tmpt;
+                        func.setInner(ft, name);
                         flag = 0;
+                        break;
+                    }
+                }
+            } else {
+                if (ot.ifStruct()) {
+                    tmpt = ot;
+                    tmpt.outter().ref.push_back(SemanticType::Layer::AND);
+                    auto F = ot.outter()._struct;
+                    if (mapHave(F->_methods, name)) {
+                        auto &M = F->_methods[name];
+                        if (M->self && (M->self->semanticType == ot ||
+                                        M->self->semanticType == tmpt)) {
+                            break;
+                        }
                     }
                 }
             }
-            if (flag && tmpt.cloneable()) {
-                node->_func.setInner(tmpt, name);
+            if (ot.cloneable()) {
                 flag = 0;
+                t = ft = ot;
+                func.setInner(ft, name);
+                break;
             }
-            if (!flag)
-                ft = tmpt;
+            if (otf.empty())
+                break;
+            else
+                otf.pop_back();
         }
     }
-    vector<SemanticType> argt;
-    SemanticType S;
-    if (node->_func.getRetAndArgs(t, argt, S))
-        return 1;
-    if (S.empty())
-        return 1;
-
-    auto aft = ft, amft = ft;
-    aft.outter().ref.push_back(SemanticType::Layer::AND);
-    amft.outter().ref.push_back(SemanticType::Layer::ANDMUT);
-    if (ft != S && aft != S && amft != S)
-        return 1;
-
-    if (node->args.size() != argt.size())
-        return 1;
-    for (int i = 0; i < argt.size(); i++) {
-        push() = argt.at(i);
-        if (node->args.at(i)->accept(this))
+    if (flag) {
+        while (!otf.empty())
+            otf.pop_back();
+        if (ot.ifStruct()) {
+            auto F = ot.outter()._struct;
+            if (!mapHave(F->_methods, name))
+                return 1;
+            node->_func.setFunc(F->_methods[name]);
+        } else if (node->_func.setInner(ot, name))
             return 1;
-        pop();
+        ft = ot;
+        vector<SemanticType> argt;
+        SemanticType S;
+        S.clear();
+        if (node->_func.getRetAndArgs(t, argt, S))
+            return 1;
+        if (S.empty())
+            return 1;
+
+        auto aft = ft, amft = ft;
+        aft.outter().ref.push_back(SemanticType::Layer::AND);
+        amft.outter().ref.push_back(SemanticType::Layer::ANDMUT);
+        if (ft != S && aft != S && amft != S)
+            return 1;
+
+        if (node->args.size() != argt.size())
+            return 1;
+        for (int i = 0; i < argt.size(); i++) {
+            push() = argt.at(i);
+            if (node->args.at(i)->accept(this))
+                return 1;
+            pop();
+        }
+    } else {
+        if (!node->args.empty())
+            return 1;
     }
     if (!SemanticTool::TypeSatisfy(t, expect()))
         return 1;
