@@ -11,6 +11,7 @@
 #include "PathShrink.hpp"
 #include "SelfEraseAndTypeArgsCheck.hpp"
 #include "StructDeriveCheck.hpp"
+#include "StructSizeCheck.hpp"
 #include "TypeCheckAndInfer.hpp"
 #include "TypeShrink.hpp"
 class SemanticChecker {
@@ -49,7 +50,8 @@ class SemanticChecker {
     BranchLink BL;
     // type check and infer
     TypeCheckAndInfer TCAI;
-
+    // check struct size
+    StructSizeCheck SSC;
     // 1:fail 0:pass
     int SemanticCheck(ASTCrate *ast);
 };

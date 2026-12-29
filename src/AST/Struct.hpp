@@ -2,6 +2,7 @@
 #include "AST.hpp"
 #include "Constant.hpp"
 #include "FuncDef.hpp"
+#include "MyDef.hpp"
 #include "Type.hpp"
 class ASTSField : public ASTnode {
   public:
@@ -30,6 +31,8 @@ class ASTStruct : public ASTnode {
     };
     Derive derive;
     string name;
+    Layout layout;
+    map<string, int> offset;
     vector<ASTSField *> fields;
     map<string, ASTSField *> _fields;
     map<string, ASTFuncDef *> _methods;

@@ -8,6 +8,7 @@
 #include <vector>
 class ASTFuncDef : public ASTnode {
   public:
+    bool haveGeneric;
     std::string name;
     ASTSelfParam *self;
     vector<ASTParam *> params;

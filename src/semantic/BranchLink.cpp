@@ -83,6 +83,11 @@ int BranchLink::visitEWhile(ASTEWhile *node) {
         if (!node->condition)
             throw MyErr("why while has no cond?");
         tmp = node->condition->if_diverging;
+        for (auto &i : node->bindBreaks) {
+            if (i->kind == ASTEBranch::BREAK && i->value) {
+                return 1;
+            }
+        }
     } else {
         int cnt = 0;
         int flag = 1;

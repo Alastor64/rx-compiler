@@ -17,6 +17,7 @@ int ASTFuncDef::accept(ASTvisitor *visitor) {
 }
 
 ASTFuncDef::ASTFuncDef(Span p) : ASTnode(p) {
+    haveGeneric = 0;
     self = nullptr;
     block = nullptr;
     ret = nullptr;
@@ -52,7 +53,10 @@ any MyParserVisitor::visitFunctionDefinition(
         res->ret = new ASTTUnit(Span(res->pos.end, res->pos.end));
     res->block =
         ASTtool::unpack<ASTBlock>(ctx->blockExpression()->accept((this)));
-    // ctx->genericParams();
+    if (ctx->genericParams() &&
+        !ctx->genericParams()->lifetimeParam().empty()) {
+        res->haveGeneric = 1;
+    }
     return ASTtool::pack(res);
 }
 any MyParserVisitor::visitFunctionParameters(

@@ -37,3 +37,16 @@ const string GET_I32 = "get_i32";
 const string PRINT_I32 = "print_i32";
 const string PRINTLN_I32 = "println_i32";
 const string CLONE = "clone";
+const string MAIN = "main";
+class Layout {
+  public:
+    int size;
+    int align;
+    Layout() { size = align = 0; }
+    Layout(int s, int a) {
+        size = s;
+        align = a;
+    }
+};
+const Layout VecSize = Layout(12, 4);
+const Layout BoxSize = Layout(4, 4);
