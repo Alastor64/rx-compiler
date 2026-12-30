@@ -2,6 +2,7 @@
 #include "AST.hpp"
 #include "MyClasses.hpp"
 #include "SemanticPath.hpp"
+#include "SemanticPlace.hpp"
 #include "SemanticType.hpp"
 #include <vector>
 
@@ -16,6 +17,7 @@ class ConstexprValue {
 class ASTExpr : public ASTnode {
   public:
     ASTExpr(Span);
+    SemanticPlace semanticPlace;
     bool if_diverging;
     // ConstexprValue constexprValue;
     virtual int accept(ASTvisitor *visitor) override;

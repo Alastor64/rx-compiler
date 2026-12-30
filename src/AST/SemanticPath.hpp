@@ -1,5 +1,6 @@
 #pragma once
 #include "MyClasses.hpp"
+#include "SemanticPlace.hpp"
 #include "SemanticType.hpp"
 #include <vector>
 class SPFInner {
@@ -76,5 +77,6 @@ class SemanticPath {
     int setAST(ASTnode *node);
     int setInner(const string &name);
     int setInner(const SemanticType &t, const string &name);
+    SemanticPlace getPlace() const;
     // SemanticType getType();
 };

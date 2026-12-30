@@ -6,8 +6,10 @@
 #include "MyDef.hpp"
 #include "Param.hpp"
 #include "SelfParam.hpp"
+#include "SemanticPlace.hpp"
 #include "SemanticType.hpp"
 #include "Struct.hpp"
+#include "myErr.hpp"
 #include <string>
 SemanticPath::SemanticPath() { type = UNDEF; }
 SPObject::SPObject() {
@@ -220,4 +222,26 @@ int SPFunc::getRetAndArgs(SemanticType &t, vector<SemanticType> &argt,
     } else
         throw MyErr("unknown func type");
     return 0;
+}
+SemanticPlace SemanticPath::getPlace() const {
+    switch (type) {
+    case FUNC:
+        return {0, 0, 0};
+    case OBJECT:
+        switch (object.type) {
+        case SPObject::CONST:
+            return {0, 0, 0};
+        case SPObject::LET:
+            return {1, object.let->if_mut, 0};
+        case SPObject::PARAM:
+            return {1, object.param->if_mut, 0};
+        case SPObject::SELF:
+            return {1, object.self->if_mut, 0};
+        default:
+            throw MyErr("SPlace err");
+        }
+        break;
+    default:
+        throw MyErr("SPlace err");
+    }
 }

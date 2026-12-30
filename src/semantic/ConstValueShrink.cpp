@@ -124,6 +124,7 @@ int ConstValueShrink::visitOUnary(ASTOUnary *node) {
         return 1;
     if (!node->inner)
         return 1;
+    node->semanticPlace.place = 0;
     if (auto value = dynamic_cast<ASTEPath *>(node->inner)) {
         ASTConstant *target;
         if (SemanticTool::constPathAnalysis(root, value, target))

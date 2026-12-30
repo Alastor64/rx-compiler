@@ -1,4 +1,4 @@
-#include "MethodSheink.hpp"
+#include "MethodShrink.hpp"
 #include "Expr.hpp"
 #include "Path.hpp"
 int MethodShrink::visitOMethod(ASTOMethod *node) {

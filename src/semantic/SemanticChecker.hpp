@@ -6,7 +6,7 @@
 #include "EStructCheckAndShrink.hpp"
 #include "ImplShrink.hpp"
 #include "LiteralShrink.hpp"
-#include "MethodSheink.hpp"
+#include "MethodShrink.hpp"
 #include "NameCollect.hpp"
 #include "PathShrink.hpp"
 #include "SelfEraseAndTypeArgsCheck.hpp"
@@ -16,7 +16,6 @@
 #include "TypeShrink.hpp"
 class SemanticChecker {
   public:
-    // struct derive check(no class)
     ASTCrate *root;
     // turn impls' type into string
     ImplShrink IS;

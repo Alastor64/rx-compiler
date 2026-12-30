@@ -8,6 +8,7 @@ int LiteralShrink::visitCrate(ASTCrate *node) {
     return node->visitChildren(this);
 }
 int LiteralShrink::visitELiteral(ASTELiteral *node) {
+    node->semanticPlace.place = 0;
     if (node->type == ASTELiteral::BOOL) {
         node->semanticType.setBool();
         node->value = bool(node->if_true);

@@ -38,5 +38,6 @@ int ConstValueErase::visitTArray(ASTTArray *node) {
 int ConstValueErase::visitERepeat(ASTERepeat *node) {
     if (calLen(node->len, node->_len))
         return 1;
+    node->semanticPlace.place = 0;
     return node->visitChildren(this);
 }

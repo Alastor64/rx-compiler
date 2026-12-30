@@ -21,6 +21,7 @@ int EStructCheckAndShrink::visitEStruct(ASTEStruct *node) {
     auto &name = seg->id;
     if (!mapHave(root->_structs, name))
         return 1;
+    node->semanticPlace.place = 0;
     node->_struct = root->_structs[name];
     delete node->path;
     node->path = nullptr;
